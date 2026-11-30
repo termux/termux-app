@@ -1,0 +1,6 @@
+pkg update && pkg upgrade -y
+pkg install nodejs-lts -y
+mkdir x-rahul-bot
+cd x-rahul-bot
+npm init -y
+npm install node-telegram-bot-api
