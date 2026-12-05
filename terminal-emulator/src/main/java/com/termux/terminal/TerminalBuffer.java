@@ -56,7 +56,7 @@ public final class TerminalBuffer {
      * {@link TerminalBitmap#buildOrThrow(TerminalBuffer, int, Bitmap, int, int, int, int)} by
      * getting encoded value from {@link TextStyle#encodeTerminalBitmap(int, int, int)}.
      * The `TerminalRenderer.render()` then checks during rendering terminal output whether a
-     * character at a row/coloumn index is a bitmap instead of text by calling
+     * character at a row/column index is a bitmap instead of text by calling
      * `TextStyle.isTerminalBitmap()`.
      */
     public static final int TERMINAL_BITMAP__NUM_START = 0;
