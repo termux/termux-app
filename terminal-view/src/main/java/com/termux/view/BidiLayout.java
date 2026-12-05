@@ -407,15 +407,11 @@ public final class BidiLayout {
                 if (!hasShellPrompt && hasAnyRtl) {
                     promptEnd = detectLeadingIndentLength(logicalCells, bidiChars, activeLength);
                 }
-                if (promptEnd > 0) {
-                    boolean payloadLtr = reorderSlice(bidiChars, promptEnd, activeLength,
-                            Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT, activeVisToLog, levels, logicalCells);
-                    resolvedDir = payloadLtr ? DIR_LTR : DIR_RTL;
-                } else {
-                    boolean baseLtr = reorderSlice(bidiChars, 0, activeLength,
-                            Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT, activeVisToLog, levels, logicalCells);
-                    resolvedDir = baseLtr ? DIR_LTR : DIR_RTL;
-                }
+                int sliceStart = (promptEnd > 0) ? promptEnd : 0;
+                int bidiDir = resolvePayloadBidiDirection(bidiChars, sliceStart, activeLength, hasShellPrompt);
+                boolean payloadLtr = reorderSlice(bidiChars, sliceStart, activeLength,
+                        bidiDir, activeVisToLog, levels, logicalCells);
+                resolvedDir = payloadLtr ? DIR_LTR : DIR_RTL;
             }
 
             for (int i = 0; i < activeLength; i++) {
@@ -754,6 +750,7 @@ public final class BidiLayout {
             logicalCells[idx].isRtl = ((lvl & 1) != 0);
         }
 
+        adjustTechnicalTokenLevels(chars, start, end, baseIsLtr, levels, logicalCells);
         if (!baseIsLtr) {
             adjustRtlCodeLevels(chars, start, end, levels, logicalCells);
         }
@@ -805,12 +802,191 @@ public final class BidiLayout {
     }
 
     /**
+     * Resolves paragraph base direction for non-prompt payloads. Falls back to UAX #9 first-strong
+     * direction except when clearly Arabic-dominant prose (or an indented CLI continuation line
+     * containing Arabic clauses/punctuation) happens to start with an inline English/code token.
+     */
+    private static int resolvePayloadBidiDirection(char[] chars, int start, int end, boolean hasShellPrompt) {
+        if (hasShellPrompt || end - start <= 0) {
+            return Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT;
+        }
+        // If first strong character is already RTL, default UAX #9 already resolves RTL.
+        for (int i = start; i < end; i++) {
+            char c = chars[i];
+            if (isRtlCharacterDirection(c)) {
+                return Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT;
+            }
+            if (Character.getDirectionality(c) == Character.DIRECTIONALITY_LEFT_TO_RIGHT) {
+                break;
+            }
+        }
+
+        int rtlWords = 0;
+        int ltrWords = 0;
+        boolean hasArabicPunct = false;
+        boolean seenRtl = false;
+        boolean seenLtrAfterRtl = false;
+        boolean hasSplitRtl = false;
+
+        int i = start;
+        while (i < end) {
+            char c = chars[i];
+            if (c == '\u060C' || c == '\u061B' || c == '\u061F') {
+                hasArabicPunct = true;
+            }
+            if (c == ' ') {
+                i++;
+                continue;
+            }
+            boolean tokRtl = false;
+            boolean tokLtr = false;
+            while (i < end && chars[i] != ' ') {
+                char tc = chars[i];
+                if (tc == '\u060C' || tc == '\u061B' || tc == '\u061F') {
+                    hasArabicPunct = true;
+                }
+                if (isRtlCharacterDirection(tc)) {
+                    tokRtl = true;
+                } else if (Character.getDirectionality(tc) == Character.DIRECTIONALITY_LEFT_TO_RIGHT) {
+                    tokLtr = true;
+                }
+                i++;
+            }
+            if (tokRtl) {
+                rtlWords++;
+                if (seenLtrAfterRtl) hasSplitRtl = true;
+                seenRtl = true;
+            } else if (tokLtr) {
+                ltrWords++;
+                if (seenRtl) seenLtrAfterRtl = true;
+            }
+        }
+
+        if (rtlWords >= 3 && rtlWords > ltrWords) {
+            return Bidi.DIRECTION_RIGHT_TO_LEFT;
+        }
+        if (hasArabicPunct && rtlWords >= 2 && rtlWords * 2 >= ltrWords) {
+            return Bidi.DIRECTION_RIGHT_TO_LEFT;
+        }
+        if (start >= 2 && rtlWords >= 2 && rtlWords > ltrWords) {
+            return Bidi.DIRECTION_RIGHT_TO_LEFT;
+        }
+        if (start >= 2 && hasSplitRtl && rtlWords >= 3 && rtlWords * 2 >= ltrWords) {
+            return Bidi.DIRECTION_RIGHT_TO_LEFT;
+        }
+        return Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT;
+    }
+
+    /**
+     * Keeps contiguous technical tokens (hex hashes like {@code 25f64d98}, ISO dates like
+     * {@code 2026-09-26}, semver/branches like {@code 2026.02.12-r1} / {@code 0.118.3-rtl.1},
+     * numeric ranges {@code 69..83}, and signed diffs {@code +892/-177}, {@code +2367 / -804})
+     * on one coherent even LTR level so UAX #9 AN/EN resolution never splits or reverses them.
+     */
+    private static void adjustTechnicalTokenLevels(char[] chars, int start, int end, boolean baseIsLtr,
+                                                   byte[] levels, LogicalCell[] cells) {
+        if (end - start < 2) return;
+        final byte rtlEmbeddedLtr = 2;
+
+        int i = start;
+        while (i < end) {
+            if (!isTechTokenChar(chars[i])) {
+                i++;
+                continue;
+            }
+            int rawStart = i;
+            while (i < end && isTechTokenChar(chars[i])) {
+                i++;
+            }
+            int rawEnd = i;
+
+            int tokStart = rawStart;
+            while (tokStart < rawEnd && isTrimmedLeadingTechPunct(chars, tokStart, rawEnd)) {
+                tokStart++;
+            }
+            int tokEnd = rawEnd;
+            while (tokEnd > tokStart && isTrimmedTrailingTechPunct(chars[tokEnd - 1])) {
+                tokEnd--;
+            }
+            if (tokEnd - tokStart < 2) continue;
+
+            boolean hasDigit = false;
+            boolean hasAsciiLetter = false;
+            boolean hasSpecialSep = false;
+            boolean hasOddOrMixed = false;
+            boolean hasLevel0 = false;
+            byte firstLvl = levels[tokStart];
+
+            for (int k = tokStart; k < tokEnd; k++) {
+                char c = chars[k];
+                if (c >= '0' && c <= '9') hasDigit = true;
+                else if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) hasAsciiLetter = true;
+                else if (c == '-' || c == '+' || c == '~' || c == '/' || c == ':' || c == '_') hasSpecialSep = true;
+                else if (c == '.' && k + 1 < tokEnd && chars[k + 1] == '.') hasSpecialSep = true;
+
+                byte lvl = levels[k];
+                if ((lvl & 1) != 0 || lvl != firstLvl) hasOddOrMixed = true;
+                if (lvl == 0) hasLevel0 = true;
+            }
+
+            if (hasDigit && (hasAsciiLetter || hasSpecialSep) && hasOddOrMixed) {
+                byte target = (baseIsLtr && hasLevel0) ? (byte) 0 : rtlEmbeddedLtr;
+                promoteSpanToLtrLevel(levels, cells, tokStart, tokEnd, target);
+            }
+        }
+    }
+
+    private static boolean isTechTokenChar(char c) {
+        return isStrongAsciiLtrChar(c)
+                || c == '-' || c == '+' || c == '~' || c == '.'
+                || c == '/' || c == '_' || c == ':' || c == '@';
+    }
+
+    private static boolean isTrimmedLeadingTechPunct(char[] chars, int idx, int end) {
+        char c = chars[idx];
+        if (c == '+' || c == '-' || c == '~') {
+            return !(idx + 1 < end && chars[idx + 1] >= '0' && chars[idx + 1] <= '9');
+        }
+        return c == '.' || c == ':' || c == '/';
+    }
+
+    private static boolean isTrimmedTrailingTechPunct(char c) {
+        return c == '.' || c == ':' || c == '-' || c == '/' || c == '+' || c == '~';
+    }
+
+    /**
      * Preserves LTR cohesion of programming expressions and wrapped line-end code punctuation
      * (e.g. {@code func(...)}, {@code grid).}, {@code (c.}, {@code * 0.}, {@code >= 3}) inside RTL
      * paragraphs without altering normal RTL prose punctuation such as lists or quoted Arabic text.
      */
     private static void adjustRtlCodeLevels(char[] chars, int start, int end, byte[] levels, LogicalCell[] cells) {
         if (end - start < 2) return;
+
+        // 0. Paired ASCII quotes ("...", '...', `...`) containing purely LTR text (e.g. versionName "0.118.0").
+        for (int i = start; i < end - 1; i++) {
+            char q = chars[i];
+            if (q != '"' && q != '\'' && q != '`') continue;
+            int closeIdx = -1;
+            boolean hasRtlInside = false;
+            boolean hasStrongLtrInside = false;
+            for (int k = i + 1; k < end; k++) {
+                char ck = chars[k];
+                if (isRtlCharacterDirection(ck)) {
+                    hasRtlInside = true;
+                    break;
+                }
+                if (ck == q) {
+                    closeIdx = k;
+                    break;
+                }
+                if (isStrongAsciiLtrChar(ck)) hasStrongLtrInside = true;
+            }
+            if (closeIdx > i + 1 && !hasRtlInside && hasStrongLtrInside) {
+                byte target = (i > start && (levels[i - 1] & 1) == 0) ? levels[i - 1] : (byte) 2;
+                promoteSpanToLtrLevel(levels, cells, i, closeIdx + 1, target);
+                i = closeIdx;
+            }
+        }
 
         // 1. Paired ASCII brackets directly attached to a preceding LTR token with no RTL inside: func(...)
         for (int i = start + 1; i < end; i++) {
@@ -912,8 +1088,48 @@ public final class BidiLayout {
             if ((c == '.' || c == ',') && (levels[i] & 1) != 0 && i > start && (levels[i - 1] & 1) == 0) {
                 boolean afterPromotedCloser = isAsciiCloser(chars[i - 1]) && promotedCloser[i - 1 - start];
                 boolean trailingOpenCodePunct = (i == end - 1 && openLtrParens > 0);
-                if (afterPromotedCloser || trailingOpenCodePunct) {
+                boolean trailingWrappedTechDot = (c == '.' && i == end - 1 && isWrappedTechnicalTokenBeforeDot(chars, start, i));
+                if (afterPromotedCloser || trailingOpenCodePunct || trailingWrappedTechDot) {
                     promoteSpanToLtrLevel(levels, cells, i, i + 1, levels[i - 1]);
+                }
+            }
+        }
+
+        // 5b. Unclosed '(' after a space before "<digits> <RTL>" (e.g. "RTL (22 في") is an Arabic
+        //     parenthetical opener, not a function call; demote it from LTR level back to RTL base.
+        for (int i = start + 1; i < end - 2; i++) {
+            if (chars[i] != '(' || (levels[i] & 1) != 0 || chars[i - 1] != ' ') continue;
+            if (chars[i + 1] < '0' || chars[i + 1] > '9') continue;
+            int d = i + 1;
+            while (d < end && chars[d] >= '0' && chars[d] <= '9') d++;
+            if (d + 1 >= end || chars[d] != ' ' || !isRtlCharacterDirection(chars[d + 1])) continue;
+            boolean hasClose = false;
+            for (int k = d + 1; k < end; k++) {
+                if (chars[k] == ')') {
+                    hasClose = true;
+                    break;
+                }
+            }
+            if (!hasClose) {
+                levels[i] = 1;
+                cells[i].isRtl = true;
+                if ((levels[i - 1] & 1) == 0) {
+                    levels[i - 1] = 1;
+                    cells[i - 1].isRtl = true;
+                }
+            }
+        }
+
+        // 5c. Bridge single space or " / " between two even-level LTR tokens where UAX #9 AN rules
+        //     left the separator at RTL level (e.g. "0 commits", "+2367 / -804", 'versionName "0.118.0"').
+        for (int i = start + 1; i < end - 1; i++) {
+            if (chars[i] == ' ' && (levels[i] & 1) != 0 && (levels[i - 1] & 1) == 0) {
+                if ((levels[i + 1] & 1) == 0 && isLtrBridgeLeft(chars[i - 1]) && isLtrBridgeRight(chars[i + 1])) {
+                    promoteSpanToLtrLevel(levels, cells, i, i + 1, levels[i - 1]);
+                } else if (i + 3 < end && chars[i + 1] == '/' && chars[i + 2] == ' '
+                        && (levels[i + 3] & 1) == 0 && isLtrBridgeLeft(chars[i - 1]) && isLtrBridgeRight(chars[i + 3])) {
+                    promoteSpanToLtrLevel(levels, cells, i, i + 3, levels[i - 1]);
+                    i += 2;
                 }
             }
         }
@@ -970,6 +1186,34 @@ public final class BidiLayout {
 
     private static boolean isStrongAsciiLtrChar(char c) {
         return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+    }
+
+    private static boolean isLtrBridgeLeft(char c) {
+        return isStrongAsciiLtrChar(c) || c == '"' || c == '\'' || c == '`' || isAsciiCloser(c);
+    }
+
+    private static boolean isLtrBridgeRight(char c) {
+        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+                || c == '"' || c == '\'' || c == '`' || c == '+' || c == '-';
+    }
+
+    private static boolean isWrappedTechnicalTokenBeforeDot(char[] chars, int start, int dotIdx) {
+        int k = dotIdx - 1;
+        boolean hasSlashOrUnderscore = false;
+        boolean hasHyphen = false;
+        boolean hasDigit = false;
+        boolean allDigits = true;
+        int len = 0;
+        while (k >= start && isTechTokenChar(chars[k])) {
+            char c = chars[k];
+            len++;
+            if (c == '/' || c == '_') hasSlashOrUnderscore = true;
+            if (c == '-') hasHyphen = true;
+            if (c >= '0' && c <= '9') hasDigit = true;
+            else allDigits = false;
+            k--;
+        }
+        return len > 0 && (allDigits || hasSlashOrUnderscore || (hasHyphen && hasDigit));
     }
 
     private static boolean isCodeTokenLeftNeighbor(char c) {

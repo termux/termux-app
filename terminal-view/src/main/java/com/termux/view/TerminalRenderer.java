@@ -1183,7 +1183,6 @@ public final class TerminalRenderer {
             }
         }
         if (repCell == null || neededChars == 0) return;
-        if (!configurePaintForCell(repCell, palette, cursorShape, reverseVideo)) return;
 
         ensureRunCharCapacity(neededChars);
         int used = 0;
@@ -1195,6 +1194,7 @@ public final class TerminalRenderer {
             measuredW += measureFlowLtrCell(c);
         }
         if (used == 0) return;
+        if (!configurePaintForCell(repCell, palette, cursorShape, reverseVideo)) return;
 
         float slotLeft = geo.visLeft[startCol];
         float slotRight = geo.visRight[endCol - 1];

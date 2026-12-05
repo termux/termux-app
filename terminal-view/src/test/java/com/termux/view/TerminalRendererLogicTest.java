@@ -1160,6 +1160,85 @@ public class TerminalRendererLogicTest {
                 0, 0, apLayout.trimmedActiveLength - 1, 0));
     }
 
+    @Test
+    public void testMixedArabicTechnicalTokensDatesQuotesAndContinuations() {
+        int cols = 120;
+        String[] cases = new String[] {
+                // Wrapped Arabic continuation starting with LTR path + ISO date + hex hash (must never split 25f64d98 or reverse 2026-09-26)
+                "  termux/termux-app (8629e632 \u0628\u062A\u0627\u0631\u064A\u062E 2026-09-26)\u060C \u0648\u0627\u0644\u0630\u064A \u062A\u0645 \u062F\u0645\u062C\u0647 \u0628\u0627\u0644\u0641\u0639\u0644 \u0641\u064A \u0627\u0644\u0643\u0648\u0645\u064A\u062A 25f64d98.",
+                // Number + ASCII word inside Arabic parenthetical ("0 commits")
+                "  \u2022 \u0644\u0627 \u062A\u0648\u062C\u062F \u0623\u064A \u0643\u0648\u0645\u064A\u062A\u0627\u062A (0 commits \u062E\u0644\u0641 \u0627\u0644\u0623\u0635\u0644\u064A).",
+                // Dotted release tag with -r1 suffix ("2026.02.12-r1")
+                "  \u062A\u062D\u062F\u064A\u062B Bootstraps \u0625\u0644\u0649 2026.02.12-r1\u060C \u0648 Gradle 9.2.1",
+                // Diff counts (+2367 / -804) on Arabic continuation starting with English word
+                "  master \u0648\u0627\u0633\u062A\u0645\u0631 \u0628\u0627\u0644\u062F\u0641\u0639 \u0639\u0644\u064A\u0647: 83 \u0643\u0648\u0645\u064A\u062A\u060C +2367 / -804 \u0633\u0637\u0631:",
+                // Range (69..83) and compact diff +892/-177
+                "  \u2022 \u062A\u0639\u062F\u064A\u0644 +892/-177 \u0641\u064A (69..83) \u0628\u0646\u062C\u0627\u062D",
+                // Quoted version string inside Arabic prose: versionName "0.118.0".
+                "      \u2022 \u0627\u0644\u0642\u064A\u0645 \u0647\u064A versionCode 118 \u0648 versionName \"0.118.0\".",
+                // Wrapped trailing dot on technical path/branch and decimal 0.
+                "      \u2022 \u0641\u0631\u0639 \u0645\u062E\u0635\u0635 \u0645\u062B\u0644 github-releases/v0.119.0-beta.",
+                // Semver tag with -rtl.1 and trailing decimal 0.
+                "          \u2022 \u062A\u0631\u0642\u064A\u0645: 0.118.3-rtl.1 \u0645\u0639 versionCode 1003 (\u0623\u062D\u062F\u062B \u0645\u0646 0.",
+                // Arabic bullet starting with commit hash (must resolve RTL so clause order stays natural)
+                "      \u2022 e16dd6c4 \u0648 a4a134f6: \u0639\u0631\u0636 \u0627\u0644\u0645\u062E\u0631\u062C\u0627\u062A \u0641\u064A ByteQueue \u0642\u0628\u0644 \u0627\u0644\u0625\u0646\u0647\u0627\u0621.",
+                // Unclosed Arabic parenthetical after LTR word: "RTL (22 في"
+                "      \u2022 64 \u0627\u062E\u062A\u0628\u0627\u0631 \u0645\u062E\u0635\u0635 \u0644\u0640 RTL (22 \u0641\u064A"
+        };
+        String[] expectedIntact = new String[] {
+                "25f64d98",
+                "0 commits",
+                "2026.02.12-r1",
+                "+2367 / -804",
+                "+892/-177",
+                "versionName \"0.118.0\"",
+                "github-releases/v0.119.0-beta.",
+                "0.118.3-rtl.1",
+                "ByteQueue",
+                "22) RTL"
+        };
+        String[] extraExpected = new String[] {
+                "2026-09-26",
+                null,
+                null,
+                null,
+                "(69..83)",
+                null,
+                null,
+                "0.",
+                null,
+                null
+        };
+
+        for (int i = 0; i < cases.length; i++) {
+            TerminalEmulator em = newEmulator(cols, 2, cases[i]);
+            BidiLayout layout = BidiLayout.build(em.getScreen().allocateFullLineIfNecessary(0),
+                    cols, -1, false, -1, -1, -1, -1, 0, false, BidiLayout.DIR_DEFAULT);
+            assertEquals("Case " + i + " should resolve RTL base direction", BidiLayout.DIR_RTL, layout.resolvedBaseDirection);
+            StringBuilder vis = new StringBuilder();
+            for (int v = 0; v < layout.trimmedActiveLength; v++) {
+                BidiLayout.LogicalCell cell = layout.visualCells[v];
+                int cp = (cell.isRtl && cell.combiningCount == 0 && TerminalRenderer.isMirroredAsciiDelimiter(cell.codePoint))
+                        ? TerminalRenderer.getMirroredAsciiChar(cell.codePoint) : cell.codePoint;
+                vis.appendCodePoint(cp);
+            }
+            String vs = vis.toString();
+            assertTrue("Expected '" + expectedIntact[i] + "' intact in: " + vs, vs.contains(expectedIntact[i]));
+            if (extraExpected[i] != null) {
+                assertTrue("Expected '" + extraExpected[i] + "' intact in: " + vs, vs.contains(extraExpected[i]));
+            }
+            assertEquals(cases[i], BidiLayout.extractSelectedText(em.getScreen(), cols, 2,
+                    0, 0, layout.trimmedActiveLength - 1, 0));
+        }
+
+        // English-dominant line with brief Arabic note must remain LTR base direction.
+        String englishDominant = "  \u2022 PR #1: Fix cursor style, blink and DECSC/DECRC state in the terminal emulator (\u0645\u0646 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 Y-0x\u060C";
+        TerminalEmulator enEm = newEmulator(cols, 2, englishDominant);
+        BidiLayout enLayout = BidiLayout.build(enEm.getScreen().allocateFullLineIfNecessary(0),
+                cols, -1, false, -1, -1, -1, -1, 0, false, BidiLayout.DIR_DEFAULT);
+        assertEquals(BidiLayout.DIR_LTR, enLayout.resolvedBaseDirection);
+    }
+
     private static RectCall findLastCursorRect(RecordingCanvas canvas, int cursorColor) {
         RectCall found = null;
         for (RectCall rc : canvas.rectCalls) {
