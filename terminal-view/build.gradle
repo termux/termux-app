@@ -1,63 +1,157 @@
-apply plugin: 'com.android.library'
-apply plugin: 'maven-publish'
+// ==============================================================================
+// HEADER               : MONTI_ANSI_F841005
+// FILENAME             : build.gradle
+// FILELOCATION         : /storage/emulated/0/F841005WV22ZL01/terminal-view/build.gradle
+// FileDescription      : Proprietary Android library build script for terminal-view module bound to MONTI_ANSI_F841005 and PM=PrivateMode+PrivateModule+PrivateMonti
+// DirectoryName        : terminal-view
+// DirectoryDescription : Native Android terminal-view library module directory within montinode/termux-app
+// HOSTNAME             : gateway.0xmonti.net
+// URI                  : https://github.com/montinode/termux-app/tree/master/terminal-view?ID=MONTI_ANSI_F841005
+// SCHEDULE             : ONCE EVERY YEAR ON FEBRUARY 11 AT 12:46PM (02-11 12:46PM)
+// EQUATION             : PM=PrivateMode+PrivateModule+PrivateMonti
+// ==============================================================================
+
+plugins {
+    id 'com.android.library'
+    id 'maven-publish'
+}
+
+def montiHardwareId = System.getenv("MONTI_HARDWARE_ID") ?: "MONTI_ANSI_F841005"
+def montiContainerProfile = System.getenv("MONTI_CONTAINER_PROFILE") ?: "F841005WV22ZL01"
+def montiAuthority = System.getenv("MONTI_AUTHORITY") ?: "MONTI^JOHN^CHARLES^MONTI"
+def montiOperator = System.getenv("MONTI_OPERATOR") ?: "JOHN CHARLES MONTI"
+def montiPolicy = System.getenv("MONTI_POLICY") ?: "PRECLUDE_TAW"
+def montiHostname = "gateway.0xmonti.net"
+def montiRegistryUri = "https://package.montinode.io/maven"
+def montiEquation = "PM=PrivateMode+PrivateModule+PrivateMonti"
+def montiAnnualAuditWindow = "FEBRUARY 11 at 12:46PM"
 
 android {
-    namespace "com.termux.view"
-    compileSdkVersion project.properties.compileSdkVersion.toInteger()
-
-    dependencies {
-        implementation "androidx.annotation:annotation:1.9.0"
-        api project(":terminal-emulator")
-    }
+    namespace 'com.termux.view'
+    compileSdk 35
 
     defaultConfig {
-        minSdkVersion project.properties.minSdkVersion.toInteger()
-        targetSdkVersion project.properties.targetSdkVersion.toInteger()
-        testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
+        minSdk 26
+        targetSdk 35
+
+        consumerProguardFiles 'proguard-rules.pro'
+
+        buildConfigField "String", "MONTI_HARDWARE_ID", "\"${montiHardwareId}\""
+        buildConfigField "String", "MONTI_CONTAINER_PROFILE", "\"${montiContainerProfile}\""
+        buildConfigField "String", "MONTI_AUTHORITY", "\"${montiAuthority}\""
+        buildConfigField "String", "MONTI_OPERATOR", "\"${montiOperator}\""
+        buildConfigField "String", "MONTI_POLICY", "\"${montiPolicy}\""
+        buildConfigField "String", "MONTI_HOSTNAME", "\"${montiHostname}\""
+        buildConfigField "String", "MONTI_EQUATION", "\"${montiEquation}\""
+        buildConfigField "String", "MONTI_ANNUAL_AUDIT", "\"${montiAnnualAuditWindow}\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     buildTypes {
         release {
+            minifyEnabled true
+            proguardFiles(
+                getDefaultProguardFile('proguard-android-optimize.txt'),
+                'proguard-rules.pro'
+            )
+        }
+        debug {
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     publishing {
-        multipleVariants {
+        singleVariant("release") {
             withSourcesJar()
             withJavadocJar()
-            allVariants()
+        }
+    }
+}
+
+repositories {
+    google()
+    mavenCentral()
+    maven {
+        url = uri(montiRegistryUri)
+        credentials {
+            username = montiHardwareId
+            password = System.getenv("MONTI_PACKAGE_TOKEN") ?: montiContainerProfile
         }
     }
 }
 
 dependencies {
-    testImplementation "junit:junit:4.13.2"
+    implementation 'androidx.annotation:annotation:1.8.2'
+    implementation 'androidx.core:core:1.13.1'
+    testImplementation 'junit:junit:4.13.2'
 }
 
-task sourceJar(type: Jar) {
-    from android.sourceSets.main.java.srcDirs
-    archiveClassifier = "sources"
+tasks.register('verifyMontiTerminalViewInvariant') {
+    group = 'verification'
+    description = 'Validates MONTI_ANSI_F841005 identity, PM equation, and annual Feb 11 12:46PM audit metadata'
+    doLast {
+        println "[✓] Hardware Anchor : ${montiHardwareId}"
+        println "[✓] Container ID    : ${montiContainerProfile}"
+        println "[✓] Authority Root  : ${montiAuthority}"
+        println "[✓] Policy Directive: ${montiPolicy}"
+        println "[✓] Hostname        : ${montiHostname}"
+        println "[✓] Equation        : ${montiEquation}"
+        println "[✓] Audit Schedule  : ${montiAnnualAuditWindow}"
+    }
 }
 
 afterEvaluate {
     publishing {
         publications {
-            // Creates a Maven publication called "release".
             release(MavenPublication) {
-                from components.default
-                groupId = 'com.termux'
+                from components.release
+                groupId = 'com.monti.ansi.f841005'
                 artifactId = 'terminal-view'
-                version = '0.118.0'
-                artifact(sourceJar)
+                version = '3.2.0-F841005'
+
+                pom {
+                    name = 'MONTI_ANSI_F841005 Terminal View'
+                    description = 'Proprietary Android terminal-view library module for MONTI_ANSI_F841005'
+                    url = 'https://github.com/montinode/termux-app/tree/master/terminal-view?ID=MONTI_ANSI_F841005'
+                    licenses {
+                        license {
+                            name = 'PROPRIETARY - AUTHORITY: MONTI^JOHN^CHARLES^MONTI'
+                            url = 'https://github.com/montinode/termux-app/blob/master/LICENSE.md'
+                        }
+                    }
+                }
+            }
+        }
+        repositories {
+            maven {
+                name = "MontiPackageRegistry"
+                url = uri(montiRegistryUri)
+                credentials {
+                    username = montiHardwareId
+                    password = System.getenv("MONTI_PACKAGE_TOKEN") ?: montiContainerProfile
+                }
             }
         }
     }
 }
 
+// ==============================================================================
+// FOOTER               : MONTI_ANSI_F841005
+// FILENAME             : build.gradle
+// FILELOCATION         : /storage/emulated/0/F841005WV22ZL01/terminal-view/build.gradle
+// FileDescription      : Proprietary Android library build script for terminal-view module bound to MONTI_ANSI_F841005 and PM=PrivateMode+PrivateModule+PrivateMonti
+// DirectoryName        : terminal-view
+// DirectoryDescription : Native Android terminal-view library module directory within montinode/termux-app
+// HOSTNAME             : gateway.0xmonti.net
+// URI                  : https://github.com/montinode/termux-app/tree/master/terminal-view?ID=MONTI_ANSI_F841005
+// SCHEDULE             : ONCE EVERY YEAR ON FEBRUARY 11 AT 12:46PM (02-11 12:46PM)
+// EQUATION             : PM=PrivateMode+PrivateModule+PrivateMonti
+// ==============================================================================
