@@ -363,11 +363,15 @@ public final class TerminalBuffer {
 
                 int currentOldCol = 0;
                 long styleAtCol = 0;
+                // Output column of the last base character that is only double-width because a
+                // VARIATION_SELECTOR_16 follows it, or -1.
+                int emojiVariationBaseOutputColumn = -1;
                 for (int i = 0; i < lastNonSpaceIndex; i++) {
                     // Note that looping over java character, not cells.
+                    final int startOfCodePointIndex = i;
                     char c = oldLine.mText[i];
                     int codePoint = (Character.isHighSurrogate(c)) ? Character.toCodePoint(c, oldLine.mText[++i]) : c;
-                    int displayWidth = WcWidth.width(codePoint);
+                    int displayWidth = WcWidth.width(oldLine.mText, startOfCodePointIndex, oldLine.getSpaceUsed());
                     // Use the last style if this is a zero-width character:
                     if (displayWidth > 0) styleAtCol = oldLine.getStyle(currentOldCol);
 
@@ -385,6 +389,14 @@ public final class TerminalBuffer {
 
                     int offsetDueToCombiningChar = ((displayWidth <= 0 && currentOutputExternalColumn > 0) ? 1 : 0);
                     int outputColumn = currentOutputExternalColumn - offsetDueToCombiningChar;
+                    if (codePoint == WcWidth.VARIATION_SELECTOR_16 && emojiVariationBaseOutputColumn >= 0) {
+                        // The selector widens the base character, so it belongs to the base's
+                        // first column, not to the second half of the double-width cell.
+                        outputColumn = emojiVariationBaseOutputColumn;
+                    }
+                    if (displayWidth > 0) {
+                        emojiVariationBaseOutputColumn = (displayWidth == 2 && WcWidth.width(codePoint) == 1) ? outputColumn : -1;
+                    }
                     setChar(outputColumn, currentOutputExternalRow, codePoint, styleAtCol);
 
                     if (displayWidth > 0) {

@@ -69,14 +69,20 @@ public final class TerminalRow {
         final char[] sourceChars = (this == line) ? Arrays.copyOf(line.mText, line.mText.length) : line.mText;
         int latestNonCombiningWidth = 0;
         for (int i = x1; i < x2; i++) {
+            final int startOfCodePointIndex = i;
             char sourceChar = sourceChars[i];
             int codePoint = Character.isHighSurrogate(sourceChar) ? Character.toCodePoint(sourceChar, sourceChars[++i]) : sourceChar;
+            int w;
             if (startingFromSecondHalfOfWideChar) {
                 // Just treat copying second half of wide char as copying whitespace.
                 codePoint = ' ';
                 startingFromSecondHalfOfWideChar = false;
+                w = 1;
+            } else {
+                // Lookahead-aware so that e.g. "❤️" advances two columns, matching the widening
+                // setChar() applies when the selector is copied after it.
+                w = WcWidth.width(sourceChars, startOfCodePointIndex, line.mSpaceUsed);
             }
-            int w = WcWidth.width(codePoint);
             if (w > 0) {
                 destinationX += latestNonCombiningWidth;
                 sourceX1 += latestNonCombiningWidth;
@@ -197,10 +203,16 @@ public final class TerminalRow {
         // that is double-width, unlike a plain combining accent. Widen the column for it instead
         // of leaving it as a same-width combining mark, so the emoji glyph isn't squeezed into a
         // single narrow cell.
+        // Only when the selector directly follows the base character: with a combining mark in
+        // between (e.g. "❤\u0301\uFE0F") the width lookup keeps the base one cell wide, so the
+        // column must not grow either.
+        final int baseCharIndex = findStartOfColumn(columnToSet);
         final boolean isVariationSelectorForNarrowEmojiBase = newIsCombining
             && codePoint == WcWidth.VARIATION_SELECTOR_16
-            && WcWidth.width(text, findStartOfColumn(columnToSet), mSpaceUsed) == 1
-            && WcWidth.isEmojiVariationSequenceBase(codePointAt(text, findStartOfColumn(columnToSet)));
+            && WcWidth.width(text, baseCharIndex, mSpaceUsed) == 1
+            && WcWidth.isEmojiVariationSequenceBase(codePointAt(text, baseCharIndex))
+            && baseCharIndex + Character.charCount(codePointAt(text, baseCharIndex))
+                == (columnToSet + 1 < mColumns ? findStartOfColumn(columnToSet + 1) : mSpaceUsed);
 
         if (isVariationSelectorForNarrowEmojiBase && columnToSet >= mColumns - 1) {
             // No room to grow into an extra column (the base character sits in the last column).

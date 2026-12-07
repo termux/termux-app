@@ -3445,16 +3445,33 @@ public final class TerminalEmulator {
         final boolean wideningWithVariationSelector = codePoint == WcWidth.VARIATION_SELECTOR_16
             && mVariationSelectorWideningCandidateCodePoint != -1
             && mVariationSelectorWideningCandidateRow == mCursorRow
-            && mVariationSelectorWideningCandidateColumn == column
-            && column < mRightMargin - 1;
+            && mVariationSelectorWideningCandidateColumn == column;
+
+        if (wideningWithVariationSelector && column >= mRightMargin - 1) {
+            // No room to widen the base character, drop the selector like TerminalRow#setChar
+            // does for the last column.
+            mVariationSelectorWideningCandidateCodePoint = -1;
+            return;
+        }
 
         mScreen.setChar(column, mCursorRow, codePoint, getStyle());
 
         if (autoWrap && displayWidth > 0)
             mAboutToAutoWrap = (mCursorCol == mRightMargin - displayWidth);
 
-        final int cursorAdvanceWidth = wideningWithVariationSelector ? 1 : displayWidth;
-        mCursorCol = Math.min(mCursorCol + cursorAdvanceWidth, mRightMargin - 1);
+        if (wideningWithVariationSelector) {
+            // The base character now covers column and column + 1. If that reaches the right
+            // margin, behave like a wide character written there: stay in the last column with
+            // a pending auto-wrap so the next character wraps instead of overwriting the emoji.
+            if (column + 2 >= mRightMargin) {
+                mCursorCol = mRightMargin - 1;
+                mAboutToAutoWrap = autoWrap;
+            } else {
+                mCursorCol = column + 2;
+            }
+        } else {
+            mCursorCol = Math.min(mCursorCol + displayWidth, mRightMargin - 1);
+        }
 
         if (displayWidth == 1 && WcWidth.isEmojiVariationSequenceBase(codePoint)) {
             mVariationSelectorWideningCandidateCodePoint = codePoint;
