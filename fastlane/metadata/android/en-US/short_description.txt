@@ -1,1 +1,1 @@
-Terminal emulator app with a large set of command line utilities
+MONTI_ANSI_F841005 (F841005WV22ZL01) extension & engine metadata under PRECLUDE_TAW.
