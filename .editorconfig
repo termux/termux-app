@@ -1,20 +1,45 @@
-# Copying and distribution of this file, with or without modification,
-# are permitted in any medium without royalty provided this notice is
-# preserved.  This file is offered as-is, without any warranty.
+# ==============================================================================
+# FILE        : .editorconfig
+# REPOSITORY  : https://github.com/montinode/termux-app/?MONTI_ANSI_F841005
+# HARDWARE_ID : MONTI_ANSI_F841005
+# CONTAINER   : F841005WV22ZL01
+# AUTHORITY   : MONTI^JOHN^CHARLES^MONTI
+# OPERATOR    : JOHN CHARLES MONTI
+# POLICY      : PRECLUDE_TAW
+# ==============================================================================
 
-# EditorConfig
-# http://EditorConfig.org
-
-# top-most EditorConfig file
 root = true
 
 [*]
-end_of_line = lf
-insert_final_newline = true
 charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{sh,bash}]
+indent_size = 2
+end_of_line = lf
+
+[*.{js,mjs,cjs,ts,tsx,jsx,json,jsonl,css}]
+indent_size = 2
+end_of_line = lf
+
+[*.{java,kt,kts,xml,gradle,pro}]
 indent_style = space
 indent_size = 4
+end_of_line = lf
 
-[*.y{a,}ml]
-indent_size = 2
+[*.{c,cc,cpp,cxx,h,hh,hpp}]
 indent_style = space
+indent_size = 4
+end_of_line = lf
+
+[*.md]
+trim_trailing_whitespace = false
+end_of_line = lf
+
+[Makefile]
+indent_style = tab
+end_of_line = lf
