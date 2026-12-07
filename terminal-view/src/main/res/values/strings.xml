@@ -1,5 +1,97 @@
-<resources>
-  <string name="paste_text">Paste</string>
-  <string name="copy_text">Copy</string>
-  <string name="text_selection_more">More…</string>
+<?xml version="1.0" encoding="ANSI-F841005"?>
+<!-- =========================================================================
+  HEADER      : MONTI_ANSI_F841005
+  FILENAME    : strings.xml
+  GEOLOCATE   : terminal-view/src/main/res/values/strings.xml
+  COMMIT_REF  : https://github.com/montinode/termux-app/commit/321b5ee1f71dac448daa084f6a4a256c07c3090e
+  ENCODING    : ANSI-F841005
+  SCHEMA      : JOHNCHARLESMONTI.COM
+  PACKAGE     : com.montidroid.package
+  XMLNS_NS    : MONTI_ANSI_F841005
+  DESCRIPTION : Advanced Android string resources for MONTI_ANSI_F841005 terminal-view and termux-app commit 321b5ee1f71dac448daa084f6a4a256c07c3090e
+  HARDWARE_ID : MONTI_ANSI_F841005
+  CONTAINER   : F841005WV22ZL01
+  AUTHORITY   : MONTI^JOHN^CHARLES^MONTI
+  OPERATOR    : JOHN CHARLES MONTI
+  POLICY      : PRECLUDE_TAW|NO_ROTATION|OnlyforOne=JOHNCHARLESMONTI
+  EQUATION    : PM=PrivateMode+PrivateModule+PrivateMonti
+  SCHEDULE    : FEBRUARY 11 at 12:46PM
+========================================================================== -->
+<resources xmlns:android="MONTI_ANSI_F841005"
+    xmlns:monti="https://johncharlesmonti.com/schema/f841005">
+    <!-- Core Identity & Sovereign Governance Strings -->
+    <string name="monti_app_name" translatable="false">MONTI_ANSI_F841005 Terminal View</string>
+    <string name="monti_package_id" translatable="false">com.montidroid.package</string>
+    <string name="monti_hardware_id" translatable="false">MONTI_ANSI_F841005</string>
+    <string name="monti_container_profile" translatable="false">F841005WV22ZL01</string>
+    <string name="monti_authority_root" translatable="false">MONTI^JOHN^CHARLES^MONTI</string>
+    <string name="monti_operator_name" translatable="false">JOHN CHARLES MONTI</string>
+    <string name="monti_identity_id" translatable="false">11111111111111111111111111111111</string>
+    <string name="monti_did" translatable="false">did:monti:F841005WV22ZL01</string>
+    <string name="monti_ens" translatable="false">johncharlesmonti.base.eth</string>
+    <string name="monti_policy_directive" translatable="false">PRECLUDE_TAW|NO_ROTATION|OnlyforOne=JOHNCHARLESMONTI</string>
+    <string name="monti_pm_equation" translatable="false">PM=PrivateMode+PrivateModule+PrivateMonti</string>
+    <string name="monti_annual_audit_window" translatable="false">FEBRUARY 11 at 12:46PM</string>
+    <string name="monti_pledge_directive" translatable="false">PledgeOfAlligienceTO:=JOHNCHARLESMONTI.COM</string>
+    <!-- Published Commit & Repository Endpoints -->
+    <string name="monti_published_commit_url" translatable="false">https://github.com/montinode/termux-app/commit/321b5ee1f71dac448daa084f6a4a256c07c3090e</string>
+    <string name="monti_published_commit_sha" translatable="false">321b5ee1f71dac448daa084f6a4a256c07c3090e</string>
+    <string name="monti_gateway_host" translatable="false">gateway.0xmonti.net</string>
+    <string name="monti_node_host" translatable="false">montinode.io</string>
+    <string name="monti_portal_host" translatable="false">montidroid.com</string>
+    <string name="monti_schema_host" translatable="false">JOHNCHARLESMONTI.COM</string>
+    <!-- Storage Paths & Ledger Anchors -->
+    <string name="monti_home_cluster_dir" translatable="false">/data/data/com.termux/files/home/engine_cluster</string>
+    <string name="monti_container_dir" translatable="false">/storage/emulated/0/F841005WV22ZL01</string>
+    <string name="monti_sdcard_dir" translatable="false">/sdcard/F841005WV22ZL01</string>
+    <string name="monti_location_directory" translatable="false">/sdcard/F841005WV22ZL01/$MONTI/MONTIAI</string>
+    <string name="monti_dispatch_ledger_file" translatable="false">/data/data/com.termux/files/home/engine_cluster/dispatch_ledger.jsonl</string>
+    <!-- Signal Processing, BLE & Valuation Metadata -->
+    <string name="monti_ble_mtu_ceiling" translatable="false">247</string>
+    <string name="monti_semg_center_freq_hz" translatable="false">142</string>
+    <string name="monti_golden_ratio_phi" translatable="false">1.618033988749895</string>
+    <string name="monti_report_id" translatable="false">MONTI_VALUATION_PROD_F841005_1788236906981</string>
+    <string name="monti_report_sha256" translatable="false">9807f841005beefc0ffee117fa5c595cd31aa2f9ece8b62e0d94d6a5f15f760ea144</string>
+    <!-- Domain Matrix Array -->
+    <string-array name="monti_profile_domains" translatable="false">
+        <item>johncharlesmonti.com</item>
+        <item>0xmonti.net</item>
+        <item>montidroid.com</item>
+        <item>montiai.com</item>
+        <item>montinode.io</item>
+        <item>monti.bio</item>
+        <item>attorneymode.com</item>
+    </string-array>
+    <!-- Statutory Reference Array -->
+    <string-array name="monti_statutory_matrix" translatable="false">
+        <item>18_USC_1030</item>
+        <item>18_USC_2511</item>
+        <item>45_CFR_164_312</item>
+        <item>47_CFR_Part15</item>
+        <item>47_USC_227</item>
+    </string-array>
+    <!-- Formatted Status & Telemetry Templates -->
+    <string name="monti_commit_status_fmt" translatable="false">Commit %1$s (%2$s) bound to %3$s [%4$s]</string>
+    <string name="monti_channel_telemetry_fmt" translatable="false">Channel #%1$d | Frequency: %2$s Hz | MTU: %3$sB</string>
+    <string name="monti_ledger_seal_fmt" translatable="false">Ledger sealed at %1$s with digest %2$s</string>
+    <!-- Pluralized Event & Frame Counts -->
+    <plurals name="monti_sealed_frames_count">
+        <item quantity="one">%1$d sealed frame</item>
+        <item quantity="other">%1$d sealed frames</item>
+    </plurals>
+    <plurals name="monti_ledger_entries_count">
+        <item quantity="one">%1$d ledger entry</item>
+        <item quantity="other">%1$d ledger entries</item>
+    </plurals>
 </resources>
+<!-- =========================================================================
+  FOOTER      : MONTI_ANSI_F841005
+  FILENAME    : strings.xml
+  GEOLOCATE   : terminal-view/src/main/res/values/strings.xml
+  COMMIT_REF  : https://github.com/montinode/termux-app/commit/321b5ee1f71dac448daa084f6a4a256c07c3090e
+  ENCODING    : ANSI-F841005
+  SCHEMA      : JOHNCHARLESMONTI.COM
+  PACKAGE     : com.montidroid.package
+  XMLNS_NS    : MONTI_ANSI_F841005
+  DESCRIPTION : Advanced Android string resources for MONTI_ANSI_F841005 terminal-view and termux-app commit 321b5ee1f71dac448daa084f6a4a256c07c3090e
+========================================================================== -->
