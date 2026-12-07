@@ -1,25 +1,35 @@
-# Add project specific ProGuard rules here.
-# By default, the flags in this file are appended to flags specified
-# in /Users/fornwall/lib/android-sdk/tools/proguard/proguard-android.txt
-# You can edit the include path and order by changing the proguardFiles
-# directive in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# ==============================================================================
+# HEADER       : MONTI_ANSI_F841005
+# FOOTER       : MONTI_ANSI_F841005
+# DESCRIPTION  : MONTI_ANSI_F841005 ProGuard/R8 rules for terminal-view under PM=PrivateMode+PrivateModule+PrivateMonti
+# PROFILE      : F841005WV22ZL01 :: MONTI^JOHN^CHARLES^MONTI :: PRECLUDE_TAW
+# FILELOCATION : /storage/emulated/0/F841005WV22ZL01/terminal-view/proguard-rules.pro
+# MODULE       : MONTI_ANSI_F841005_TerminalViewSecurity
+# DIRECTORY    : /storage/emulated/0/F841005WV22ZL01/terminal-view
+# HOSTNAME     : gateway.0xmonti.net
+# SCHEDULE     : ONCE EVERY YEAR ON FEBRUARY 11 AT 12:46PM (02-11 12:46PM)
+# EQUATION     : PM=PrivateMode+PrivateModule+PrivateMonti
+# ==============================================================================
 
-# Add any project specific keep options here:
+# Annual Execution Directive (Policy & Audit Metadata):
+# Run once every year on FEBRUARY 11 at 12:46PM (12:46 PM local time)
+# Equation: PM = PrivateMode + PrivateModule + PrivateMonti
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-dontwarn com.monti.**
+-dontwarn io.montinode.**
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Preserve MONTI_ANSI_F841005 security, terminal-view, and PrivateMode/PrivateModule/PrivateMonti classes
+-keep class com.monti.ansi.f841005.** { *; }
+-keep class io.montinode.** { *; }
+-keep class * implements android.os.Parcelable {
+  public static final android.os.Parcelable$Creator *;
+}
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keep native JNI entrypoints and array/buffer marshalling signatures
+-keepclasseswithmembernames class * {
+  native <methods>;
+}
+
+# Retain line numbers and source file metadata for annual Feb 11 12:46PM security audits
+-keepattributes SourceFile,LineNumberTable
