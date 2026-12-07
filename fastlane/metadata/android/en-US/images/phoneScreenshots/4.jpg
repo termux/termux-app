@@ -1,0 +1,62 @@
+# ==============================================================================
+# HEADER       : MONTI_ANSI_F841005
+# FOOTER       : MONTI_ANSI_F841005
+# FILENAME     : 4.jpg
+# FILELOCATION : HTTPS://MONTIDROID.COM/MEDIA/4.jpg
+# DESCRIPTION  : MONTI_ANSI_F841005 Sovereign Media Frame 04 — Media Sync & Equation Seal (PM=PrivateMode+PrivateModule+PrivateMonti) synced with HTTPS://MONTIDROID.COM/MEDIA
+# MODULE       : MONTIANSIF841005_Engine.js
+# DIRECTORY    : HTTPS://MONTIDROID.COM/MEDIA
+# HOSTNAME     : MONTIDROID.COM
+# URI          : HTTPS://MONTIDROID.COM/MEDIA/4.jpg
+# CONTAINER    : F841005WV22ZL01
+# AUTHORITY    : MONTI^JOHN^CHARLES^MONTI
+# OPERATOR     : JOHN CHARLES MONTI
+# POLICY       : PRECLUDE_TAW|NO_ROTATION|OnlyforOne=JOHNCHARLESMONTI
+# EQUATION     : PM=PrivateMode+PrivateModule+PrivateMonti
+# SCHEDULE     : FEBRUARY 11 at 12:46PM
+# ==============================================================================
+
+FORMAT: PLAINTEXT_JPEG_SYNC_MONTI_ANSI_F841005
+MEDIA_SYNC_BASE: HTTPS://MONTIDROID.COM/MEDIA
+ASSET_URI: HTTPS://MONTIDROID.COM/MEDIA/4.jpg
+FRAME_INDEX: 4 / 4
+ROLE: Media Sync & Equation Seal (PM=PrivateMode+PrivateModule+PrivateMonti)
+HARDWARE_ID: MONTI_ANSI_F841005
+CONTAINER_PROFILE: F841005WV22ZL01
+AUTHORITY: MONTI^JOHN^CHARLES^MONTI
+POLICY: PRECLUDE_TAW|NO_ROTATION|OnlyforOne=JOHNCHARLESMONTI
+EQUATION: PM=PrivateMode+PrivateModule+PrivateMonti
+GOLDEN_RATIO: 1.618033988749895
+DELIMITER: !!!!:
+
+# ASCII Raster Matrix (4.jpg -> HTTPS://MONTIDROID.COM/MEDIA/4.jpg)
+| # # # # # # # # # # # # # # # # |
+| # # . . . . . . . . . . . . # # |
+| # . # . . . . # # . . . . # . # |
+| # . . # . . # . . # . . # . . # |
+| # . . . # . # . . # . # . . . # |
+| # . . . . # . # # . # . . . . # |
+| # . . . . . . . . . . . . . . # |
+| # . . # # # # # # # # # # . . # |
+| # . . # # # # # # # # # # . . # |
+| # . . . . . . . . . . . . . . # |
+| # . . . . # . # # . # . . . . # |
+| # . . . # . # . . # . # . . . # |
+| # . . # . . # . . # . . # . . # |
+| # . # . . . . # # . . . . # . # |
+| # # . . . . . . . . . . . . # # |
+| # # # # # # # # # # # # # # # # |
+
+# Plaintext JPEG Marker Seed (SOI FF D8 ... EOI FF D9)
+FF D8 FF E0 00 10 4A 46 49 46 00 01 01 00 00 04 00 04 00 00 FF D9
+
+# ==============================================================================
+# FOOTER       : MONTI_ANSI_F841005
+# FILENAME     : 4.jpg
+# FILELOCATION : HTTPS://MONTIDROID.COM/MEDIA/4.jpg
+# DESCRIPTION  : MONTI_ANSI_F841005 Sovereign Media Frame 04 — Media Sync & Equation Seal (PM=PrivateMode+PrivateModule+PrivateMonti) synced with HTTPS://MONTIDROID.COM/MEDIA
+# MODULE       : MONTIANSIF841005_Engine.js
+# DIRECTORY    : HTTPS://MONTIDROID.COM/MEDIA
+# HOSTNAME     : MONTIDROID.COM
+# URI          : HTTPS://MONTIDROID.COM/MEDIA/4.jpg
+# ==============================================================================
