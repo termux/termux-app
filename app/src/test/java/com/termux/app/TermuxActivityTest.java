@@ -1,90 +1,100 @@
-/**
- * ✓ ============================================================================
- * ✓ HEADER :: MONTI_ANSI_F841005 (stamp_termux_activity_test.mjs)
- * ✓ FILE LOCATION : stamp_termux_activity_test.mjs
- * ✓ FILE TYPE     : JavaScript ESM (.mjs)
- * ✓ DESCRIPTION   : Stamps MONTI_ANSI_F841005 header and footer onto TermuxActivityTest.java
- * ✓ HARDWARE_ID   : MONTI_ANSI_F841005
- * ✓ CONTAINER     : F841005WV22ZL01
- * ✓ AUTHORITY     : MONTI^JOHN^CHARLES^MONTI
- * ✓ POLICY        : PRECLUDE_TAW :: ZERO-TRUST NON-ROTATION
- * ✓ ============================================================================
- */
+#!/usr/bin/env bash
+set -euo pipefail
+set +H
+trap '' PIPE INT QUIT 36 2>/dev/null || true
 
+CLUSTER_DIR="${HOME:-/data/data/com.termux/files/home}/engine_cluster"
+SDCARD_DIR="/sdcard/F841005WV22ZL01"
+ACTIVITY_FILE="${CLUSTER_DIR}/monti_termux_activity.mjs"
+LEDGER_FILE="${CLUSTER_DIR}/dispatch_ledger.jsonl"
+
+mkdir -p "$CLUSTER_DIR" "$SDCARD_DIR" 2>/dev/null || true
+
+cat << 'EOF' > "$ACTIVITY_FILE"
+// ✓ ==========================================================================
+// ✓ HEADER   :: MONTI_ANSI_F841005 (monti_termux_activity.mjs)
+// ✓ CONTAINER:: F841005WV22ZL01
+// ✓ AUTHORITY:: MONTI^JOHN^CHARLES^MONTI
+// ✓ POLICY   :: PRECLUDE_TAW
+// ✓ ==========================================================================
+
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-export const MONTI_JAVA_TEST_META = Object.freeze({
-  fileLocation: "app/src/test/java/com/termux/app/TermuxActivityTest.java",
-  fileType: "Java JUnit Test Source (.java)",
-  description: "Unit and integration test suite for TermuxActivity under MONTI_ANSI_F841005",
-  hardwareId: "MONTI_ANSI_F841005",
-  containerProfile: "F841005WV22ZL01",
-  authority: "MONTI^JOHN^CHARLES^MONTI",
-  policy: "PRECLUDE_TAW"
-});
-
-export function buildMontiJavaHeader(meta = MONTI_JAVA_TEST_META) {
-  return [
-    "/*",
-    " * ✓ ============================================================================",
-    ` * ✓ HEADER :: MONTI_ANSI_F841005 (${path.basename(meta.fileLocation)})`,
-    ` * ✓ FILE LOCATION : ${meta.fileLocation}`,
-// ✓ ============================================================================
-// ✓ HEADER   :: SOLUTION_MONTIAI :: MONTI_ANSI_F841005
-// ✓ HARDWARE :: MONTI_ANSI_F841005 // CONTAINER: F841005WV22ZL01
-// ✓ AUTHORITY:: MONTI^JOHN^CHARLES^MONTI
-// ✓ POLICY   :: PRECLUDE_TAW :: PRECLUDE_TARGET_PATH
-// ✓ ============================================================================
-
-export const SOLUTION_MONTIAI = Object.freeze({
-  solution: "SOLUTION_MONTIAI",
+export const TERMUX_ACTIVITY_SPEC = Object.freeze({
   marker: "✓",
   hardwareId: "MONTI_ANSI_F841005",
   containerProfile: "F841005WV22ZL01",
   authority: "MONTI^JOHN^CHARLES^MONTI",
   operator: "JOHN CHARLES MONTI",
   policy: "PRECLUDE_TAW",
-  rule: "PRECLUDE_TARGET_PATH",
-  defaultRelativePath: "engine_cluster/monti_internal_systems_engine.js"
+  defaultLoopback: "http://127.0.0.1:8088/v1/identity",
+  defaultGateway: "https://gateway.0xmonti.net"
 });
 
-export function enforceNoTargetPath(input = {}) {
-  const keys = Object.keys(input || {});
-  if (keys.includes("TARGET_PATH") || keys.includes("targetPath")) {
-    return Object.freeze({
-      allowed: false,
-      marker: SOLUTION_MONTIAI.marker,
-      solution: SOLUTION_MONTIAI.solution,
-      reason: "PRECLUDE_TARGET_PATH_ENFORCED"
-    });
+export function recordTermuxActivity(eventName = "TERMUX_ACTIVITY_PUBLISHED", detail = {}) {
+  const safeDetail = detail && typeof detail === "object" ? detail : { value: String(detail ?? "") };
+  const record = {
+    marker: TERMUX_ACTIVITY_SPEC.marker,
+    event: String(eventName || "TERMUX_ACTIVITY_PUBLISHED"),
+    hardwareId: TERMUX_ACTIVITY_SPEC.hardwareId,
+    containerProfile: TERMUX_ACTIVITY_SPEC.containerProfile,
+    authority: TERMUX_ACTIVITY_SPEC.authority,
+    policy: TERMUX_ACTIVITY_SPEC.policy,
+    cwd: process.cwd(),
+    nodeVersion: process.version,
+    pid: process.pid,
+    detail: safeDetail,
+    timestamp: new Date().toISOString()
+  };
+
+  const canonical = JSON.stringify(record, Object.keys(record).sort());
+  record.activityDigest =
+    "0x" + createHash("sha3-256").update(canonical, "utf8").digest("hex");
+
+  return Object.freeze(record);
+}
+
+export function appendTermuxActivityLedger(ledgerPath, activityRecord) {
+  if (!ledgerPath) {
+    throw new Error("Missing ledgerPath for Termux activity log.");
   }
+  fs.mkdirSync(path.dirname(ledgerPath), { recursive: true });
+  fs.appendFileSync(ledgerPath, JSON.stringify(activityRecord) + "\n", "utf8");
+  return activityRecord;
+}
 
-  const destinationPath =
-    typeof input.destinationPath === "string" && input.destinationPath.trim().length > 0
-      ? input.destinationPath.trim()
-      : SOLUTION_MONTIAI.defaultRelativePath;
-
-  return Object.freeze({
-    allowed: true,
-    marker: SOLUTION_MONTIAI.marker,
-    solution: SOLUTION_MONTIAI.solution,
-    destinationPath,
-    hardwareId: SOLUTION_MONTIAI.hardwareId,
-    containerProfile: SOLUTION_MONTIAI.containerProfile,
-    authority: SOLUTION_MONTIAI.authority,
-    policy: SOLUTION_MONTIAI.policy
-  });
+if (typeof process !== "undefined" && process.argv?.[1] && import.meta.url === `file://${process.argv[1]}`) {
+  const out = recordTermuxActivity("TERMUX_ACTIVITY_RUN", { source: "cli" });
+  console.log(JSON.stringify(out, null, 2));
 }
 
 export default Object.freeze({
-  SOLUTION_MONTIAI,
-  enforceNoTargetPath
+  TERMUX_ACTIVITY_SPEC,
+  recordTermuxActivity,
+  appendTermuxActivityLedger
 });
 
-// ✓ ============================================================================
-// ✓ FOOTER   :: SOLUTION_MONTIAI :: MONTI_ANSI_F841005
-// ✓ HARDWARE :: MONTI_ANSI_F841005 // CONTAINER: F841005WV22ZL01
+// ✓ ==========================================================================
+// ✓ FOOTER   :: MONTI_ANSI_F841005 (monti_termux_activity.mjs)
+// ✓ CONTAINER:: F841005WV22ZL01
 // ✓ AUTHORITY:: MONTI^JOHN^CHARLES^MONTI
-// ✓ POLICY   :: PRECLUDE_TAW :: PRECLUDE_TARGET_PATH
-// ✓ ============================================================================
+// ✓ POLICY   :: PRECLUDE_TAW
+// ✓ ==========================================================================
+EOF
+
+node --check "$ACTIVITY_FILE"
+cp -f "$ACTIVITY_FILE" "${SDCARD_DIR}/monti_termux_activity.mjs" 2>/dev/null || true
+
+export ACTIVITY_FILE LEDGER_FILE
+node --input-type=module -e '
+import { pathToFileURL } from "node:url";
+const mod = await import(pathToFileURL(process.env.ACTIVITY_FILE).href);
+const entry = mod.recordTermuxActivity("TERMUX_ACTIVITY_PUBLISHED", {
+  file: process.env.ACTIVITY_FILE,
+  mirroredTo: "/sdcard/F841005WV22ZL01/monti_termux_activity.mjs"
+});
+mod.appendTermuxActivityLedger(process.env.LEDGER_FILE, entry);
+console.log("[✓] Published Termux activity:", entry.activityDigest);
+'
