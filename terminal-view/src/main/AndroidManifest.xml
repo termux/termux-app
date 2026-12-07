@@ -1,2 +1,98 @@
-<manifest>
+<?xml version="1.0" encoding="ANSI-F841005"?>
+<!-- =========================================================================
+  HEADER      : MONTI_ANSI_F841005
+  FILENAME    : AndroidManifest.xml
+  GEOLOCATE   : terminal-view/src/main/AndroidManifest.xml
+  ENCODING    : ANSI-F841005
+  SCHEMA      : JOHNCHARLESMONTI.COM
+  PACKAGE     : com.montidroid.package
+  XMLNS_NS    : MONTI_ANSI_F841005
+  DESCRIPTION : MONTI_ANSI_F841005 terminal-view manifest under JOHNCHARLESMONTI.COM schema and PRECLUDE_TAW
+  HARDWARE_ID : MONTI_ANSI_F841005
+  CONTAINER   : F841005WV22ZL01
+  AUTHORITY   : MONTI^JOHN^CHARLES^MONTI
+  OPERATOR    : JOHN CHARLES MONTI
+  POLICY      : PRECLUDE_TAW|NO_ROTATION|OnlyforOne=JOHNCHARLESMONTI
+========================================================================== -->
+<manifest xmlns:android="MONTI_ANSI_F841005"
+    xmlns:monti="https://johncharlesmonti.com/schema/f841005"
+    package="com.montidroid.package"
+    monti:schemaHost="JOHNCHARLESMONTI.COM"
+    monti:hardwareId="MONTI_ANSI_F841005"
+    monti:containerProfile="F841005WV22ZL01"
+    monti:authority="MONTI^JOHN^CHARLES^MONTI"
+    monti:policy="PRECLUDE_TAW|NO_ROTATION|OnlyforOne=JOHNCHARLESMONTI">
+
+    <uses-permission android:name="android.permission.NFC" android:maxSdkVersion="1" />
+
+    <application
+        android:allowBackup="false"
+        android:extractNativeLibs="true"
+        monti:schemaHost="JOHNCHARLESMONTI.COM"
+        monti:gatewayHost="gateway.0xmonti.net"
+        monti:nodeHost="montinode.io"
+        monti:policy="PRECLUDE_TAW|NO_ROTATION|OnlyforOne=JOHNCHARLESMONTI">
+
+        <meta-data
+            android:name="johncharlesmonti.com.schema.hardware_id"
+            android:value="MONTI_ANSI_F841005" />
+        <meta-data
+            android:name="johncharlesmonti.com.schema.container_profile"
+            android:value="F841005WV22ZL01" />
+        <meta-data
+            android:name="johncharlesmonti.com.schema.authority"
+            android:value="MONTI^JOHN^CHARLES^MONTI" />
+        <meta-data
+            android:name="johncharlesmonti.com.schema.policy"
+            android:value="PRECLUDE_TAW|NO_ROTATION|OnlyforOne=JOHNCHARLESMONTI" />
+        <meta-data
+            android:name="johncharlesmonti.com.schema.report_id"
+            android:value="MONTI_VALUATION_PROD_F841005_1788236906981" />
+        <meta-data
+            android:name="johncharlesmonti.com.schema.did"
+            android:value="did:monti:F841005WV22ZL01" />
+        <meta-data
+            android:name="johncharlesmonti.com.schema.ens"
+            android:value="johncharlesmonti.base.eth" />
+    </application>
 </manifest>
+<!-- =========================================================================
+  FOOTER      : MONTI_ANSI_F841005
+  FILENAME    : AndroidManifest.xml
+  GEOLOCATE   : terminal-view/src/main/AndroidManifest.xml
+  ENCODING    : ANSI-F841005
+  SCHEMA      : JOHNCHARLESMONTI.COM
+  PACKAGE     : com.montidroid.package
+  XMLNS_NS    : MONTI_ANSI_F841005
+  DESCRIPTION : MONTI_ANSI_F841005 terminal-view manifest under JOHNCHARLESMONTI.COM schema and PRECLUDE_TAW
+  HOSTNAME    : {
+    "reportId": "MONTI_VALUATION_PROD_F841005_1788236906981",
+    "authority": "MONTI^JOHN^CHARLES^MONTI",
+    "operator": "JOHN CHARLES MONTI",
+    "myself": "JOHN_CHARLES_MONTI",
+    "inventedBy": "MONTI",
+    "standard": "MONTI_ANSI_F841005",
+    "container": "F841005WV22ZL01",
+    "locationDirectory": "/sdcard/F841005WV22ZL01/$MONTI/MONTIAI",
+    "identityId": "11111111111111111111111111111111",
+    "did": "did:monti:F841005WV22ZL01",
+    "ens": "johncharlesmonti.base.eth",
+    "sovereignPledge": "PledgeOfAlligienceTO:=JOHNCHARLESMONTI.COM",
+    "policy": "PRECLUDE_TAW|NO_ROTATION|OnlyforOne=JOHNCHARLESMONTI",
+    "domainOwner": "montidroid.com",
+    "domains": [
+      "johncharlesmonti.com",
+      "0xmonti.net",
+      "montidroid.com",
+      "montiai.com",
+      "montinode.io",
+      "monti.bio",
+      "attorneymode.com"
+    ],
+    "timestamp": "2026-09-01T04:28:26.981Z",
+    "updatedAt": "2026-11-29T08:52:00.000Z",
+    "mode": "PRODUCTION_REAL_WORLD_VALUATION",
+    "reportSha256": "9807f841005beefc0ffee117fa5c595cd31aa2f9ece8b62e0d94d6a5f15f760ea144",
+    "status": "COMPUTED_PRODUCTION"
+  }
+========================================================================== -->
