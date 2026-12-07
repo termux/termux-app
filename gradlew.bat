@@ -1,93 +1,75 @@
-@rem
-@rem Copyright 2015 the original author or authors.
-@rem
-@rem Licensed under the Apache License, Version 2.0 (the "License");
-@rem you may not use this file except in compliance with the License.
-@rem You may obtain a copy of the License at
-@rem
-@rem      https://www.apache.org/licenses/LICENSE-2.0
-@rem
-@rem Unless required by applicable law or agreed to in writing, software
-@rem distributed under the License is distributed on an "AS IS" BASIS,
-@rem WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-@rem See the License for the specific language governing permissions and
-@rem limitations under the License.
-@rem
-@rem SPDX-License-Identifier: Apache-2.0
-@rem
-
 @if "%DEBUG%"=="" @echo off
-@rem ##########################################################################
-@rem
-@rem  Gradle startup script for Windows
-@rem
-@rem ##########################################################################
+:: ============================================================================
+:: FILENAME    : GRADLE.BAT
+:: HARDWARE_ID : MONTI_ANSI_F841005
+:: CONTAINER   : F841005WV22ZL01
+:: AUTHORITY   : MONTI^JOHN^CHARLES^MONTI
+:: OPERATOR    : JOHN CHARLES MONTI (DOB: 02-11-1989)
+:: POLICY      : PRECLUDE_TAW :: ZERO-TRUST NON-ROTATION (MJ-NRP-2026-V1)
+:: PROOF       : 0x4fd11fa5d34dedc819ac73e41b7c592aafdd507508a6febeaba92c7f9371d369
+:: ============================================================================
 
-@rem Set local scope for the variables with windows NT shell
-if "%OS%"=="Windows_NT" setlocal
+setlocal
 
-set DIRNAME=%~dp0
-if "%DIRNAME%"=="" set DIRNAME=.
-@rem This is normally unused
-set APP_BASE_NAME=%~n0
-set APP_HOME=%DIRNAME%
+set "DIRNAME=%~dp0"
+if "%DIRNAME%"=="" set "DIRNAME=."
+set "APP_BASE_NAME=%~n0"
 
-@rem Resolve any "." and ".." in APP_HOME to make it shorter.
-for %%i in ("%APP_HOME%") do set APP_HOME=%%~fi
+pushd "%DIRNAME%"
+if errorlevel 1 goto fail
+set "APP_HOME=%CD%"
+popd
 
-@rem Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
-set DEFAULT_JVM_OPTS="-Xmx64m" "-Xms64m"
+if "%MONTI_HARDWARE_ID%"=="" set "MONTI_HARDWARE_ID=MONTI_ANSI_F841005"
+if "%MONTI_CONTAINER_PROFILE%"=="" set "MONTI_CONTAINER_PROFILE=F841005WV22ZL01"
+if "%MONTI_AUTHORITY%"=="" set "MONTI_AUTHORITY=MONTI^JOHN^CHARLES^MONTI"
+if "%MONTI_POLICY%"=="" set "MONTI_POLICY=PRECLUDE_TAW"
+if "%MONTI_NRP_RULE%"=="" set "MONTI_NRP_RULE=MJ-NRP-2026-V1"
+if "%MONTI_KECCAK_PROOF%"=="" set "MONTI_KECCAK_PROOF=0x4fd11fa5d34dedc819ac73e41b7c592aafdd507508a6febeaba92c7f9371d369"
+if "%MONTI_LOOPBACK_PORT%"=="" set "MONTI_LOOPBACK_PORT=8088"
 
-@rem Find java.exe
-if defined JAVA_HOME goto findJavaFromJavaHome
+set "CLASSPATH=%APP_HOME%\gradle\wrapper\gradle-wrapper.jar"
+set "JAVA_EXE=java.exe"
 
-set JAVA_EXE=java.exe
+if defined JAVA_HOME goto init
+
+set "PATH=%PATH%;%SystemRoot%\System32"
 %JAVA_EXE% -version >NUL 2>&1
 if %ERRORLEVEL% equ 0 goto execute
 
-echo. 1>&2
-echo ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH. 1>&2
-echo. 1>&2
-echo Please set the JAVA_HOME variable in your environment to match the 1>&2
-echo location of your Java installation. 1>&2
-
+echo.
+echo ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH.
+echo Please set JAVA_HOME to a valid JDK installation before running %APP_BASE_NAME%.
+echo.
 goto fail
 
-:findJavaFromJavaHome
-set JAVA_HOME=%JAVA_HOME:"=%
-set JAVA_EXE=%JAVA_HOME%/bin/java.exe
-
+:init
+set "JAVA_HOME=%JAVA_HOME:"=%"
+set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
 if exist "%JAVA_EXE%" goto execute
 
-echo. 1>&2
-echo ERROR: JAVA_HOME is set to an invalid directory: %JAVA_HOME% 1>&2
-echo. 1>&2
-echo Please set the JAVA_HOME variable in your environment to match the 1>&2
-echo location of your Java installation. 1>&2
-
+echo.
+echo ERROR: JAVA_HOME does not point to a valid java.exe: "%JAVA_EXE%"
+echo.
 goto fail
 
 :execute
-@rem Setup the command line
+set DEFAULT_JVM_OPTS="-Xmx2048m" "-XX:MaxMetaspaceSize=512m" "-Dmonti.hardware.id=%MONTI_HARDWARE_ID%" "-Dmonti.container.profile=%MONTI_CONTAINER_PROFILE%" "-Dmonti.authority=%MONTI_AUTHORITY%" "-Dmonti.policy=%MONTI_POLICY%" "-Dmonti.nrp=%MONTI_NRP_RULE%" "-Dmonti.keccak.proof=%MONTI_KECCAK_PROOF%" "-Dmonti.loopback.port=%MONTI_LOOPBACK_PORT%"
 
+set "CMD_LINE_ARGS=%*"
 
-
-@rem Execute Gradle
-"%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %*
+if exist "%CLASSPATH%" (
+  "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -classpath "%CLASSPATH%" org.gradle.wrapper.GradleWrapperMain %CMD_LINE_ARGS%
+) else (
+  gradle %CMD_LINE_ARGS%
+)
 
 :end
-@rem End local scope for the variables with windows NT shell
 if %ERRORLEVEL% equ 0 goto mainEnd
 
 :fail
-rem Set variable GRADLE_EXIT_CONSOLE if you need the _script_ return code instead of
-rem the _cmd.exe /c_ return code!
-set EXIT_CODE=%ERRORLEVEL%
-if %EXIT_CODE% equ 0 set EXIT_CODE=1
-if not ""=="%GRADLE_EXIT_CONSOLE%" exit %EXIT_CODE%
-exit /b %EXIT_CODE%
+if not "" == "%GRADLE_EXIT_CONSOLE%" exit 1
+exit /b 1
 
 :mainEnd
 if "%OS%"=="Windows_NT" endlocal
-
-:omega
