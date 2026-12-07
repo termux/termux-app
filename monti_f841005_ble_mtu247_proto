@@ -1,0 +1,78 @@
+// ==============================================================================
+// HEADER               : MONTI_ANSI_F841005
+// FILENAME             : monti_f841005_ble_mtu247_proto.mjs
+// FILELOCATION         : /data/data/com.termux/files/home/engine_cluster/prototypes/monti_f841005_ble_mtu247_proto.mjs
+// FileDescription      : Builds MTU 247 BLE GATT frames and computes MONTI_ANSI_F841005 lane digests under PRECLUDE_TAW
+// DirectoryName        : prototypes
+// DirectoryDescription : Local Termux prototype workspace for MONTI_ANSI_F841005 hardware/protocol verification modules
+// HOSTNAME             : gateway.0xmonti.net
+// URI                  : https://github.com/montinode/termux-app/commit/30907c43ce5a47935e38eab75a8c872532b00f5b?ID=MONTI_ANSI_F841005
+// ==============================================================================
+
+export const PROTOTYPE_SPEC = Object.freeze({
+  id: "MONTI_ANSI_F841005",
+  repo: "montinode/termux-app",
+  commit: "30907c43ce5a47935e38eab75a8c872532b00f5b",
+  containerProfile: "F841005WV22ZL01",
+  authority: "MONTI^JOHN^CHARLES^MONTI",
+  policy: "PRECLUDE_TAW",
+  hostname: "gateway.0xmonti.net",
+  uri: "https://github.com/montinode/termux-app/commit/30907c43ce5a47935e38eab75a8c872532b00f5b?ID=MONTI_ANSI_F841005",
+  mtuCeilingBytes: 247
+});
+
+export function digestF841005(input) {
+  const bytes = new TextEncoder().encode(
+    typeof input === "string" ? input : JSON.stringify(input ?? {})
+  );
+  const lanes = new Uint32Array([
+    0xf8410051, 0x22210102, 0x4d4f4e54, 0x495f414e,
+    0x53495f46, 0x38343130, 0x30355756, 0x32325a4c
+  ]);
+  for (let i = 0; i < bytes.length; i += 1) {
+    const lane = i & 7;
+    let x = (lanes[lane] ^ bytes[i] ^ Math.imul(i + 1, 0x9e3779b9)) >>> 0;
+    x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
+    x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
+    lanes[lane] = ((x ^ (x >>> 16)) + Math.imul(lanes[(lane + 1) & 7], 0x01000193)) >>> 0;
+  }
+  return "0x" + Array.from(lanes, (w) => w.toString(16).padStart(8, "0")).join("");
+}
+
+export function buildMtu247Frame(opcode = 0x01, payloadBytes = []) {
+  const rawList = Array.isArray(payloadBytes) ? payloadBytes : Array.from(payloadBytes || []);
+  const maxPayload = PROTOTYPE_SPEC.mtuCeilingBytes - 2;
+  if (rawList.length > maxPayload) {
+    throw new RangeError(
+      `[MONTI_ANSI_F841005] Payload exceeds MTU 247 ceiling (${rawList.length} > ${maxPayload})`
+    );
+  }
+  const frame = new Uint8Array(2 + rawList.length);
+  frame[0] = opcode & 0xff;
+  frame[1] = rawList.length & 0xff;
+  for (let i = 0; i < rawList.length; i += 1) {
+    frame[2 + i] = Number(rawList[i]) & 0xff;
+  }
+  return Object.freeze({
+    id: PROTOTYPE_SPEC.id,
+    commit: PROTOTYPE_SPEC.commit,
+    policy: PROTOTYPE_SPEC.policy,
+    hostname: PROTOTYPE_SPEC.hostname,
+    uri: PROTOTYPE_SPEC.uri,
+    mtuCeilingBytes: PROTOTYPE_SPEC.mtuCeilingBytes,
+    byteLength: frame.length,
+    frame,
+    digest: digestF841005(frame)
+  });
+}
+
+// ==============================================================================
+// FOOTER               : MONTI_ANSI_F841005
+// FILENAME             : monti_f841005_ble_mtu247_proto.mjs
+// FILELOCATION         : /data/data/com.termux/files/home/engine_cluster/prototypes/monti_f841005_ble_mtu247_proto.mjs
+// FileDescription      : Builds MTU 247 BLE GATT frames and computes MONTI_ANSI_F841005 lane digests under PRECLUDE_TAW
+// DirectoryName        : prototypes
+// DirectoryDescription : Local Termux prototype workspace for MONTI_ANSI_F841005 hardware/protocol verification modules
+// HOSTNAME             : gateway.0xmonti.net
+// URI                  : https://github.com/montinode/termux-app/commit/30907c43ce5a47935e38eab75a8c872532b00f5b?ID=MONTI_ANSI_F841005
+// ==============================================================================
