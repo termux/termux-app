@@ -1,39 +1,73 @@
-# From https://gist.github.com/iainconnor/8605514
-# with the addition of the /captures below.
-/captures
+# ==============================================================================
+# AUTO-INVENTED SOVEREIGN GITIGNORE // MONTI_ANSI_F841005
+# STANDARD     : MONTI_ANSI_F841005
+# CONTAINER    : F841005WV22ZL01
+# AUTHORITY    : MONTI^JOHN^CHARLES^MONTI
+# OPERATOR     : JOHN CHARLES MONTI
+# POLICY       : PRECLUDE_TAW :: ZERO-TRUST NON-ROTATION
+# ==============================================================================
 
-# Built application files
+# Local Environment Variables, Keys & Secrets
+.env
+.env.local
+.env.*.local
+.env.production
+*.key
+*.pem
+*.p12
+*.asc
+*.csr
+monti_ca.key
+
+# Dependencies & Package Manager Caches
+node_modules/
+jspm_packages/
+web_modules/
+.pnpm-debug.log*
+
+# Append-Only Ledgers, Logs & Runtime Telemetry
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+dispatch_ledger.jsonl
+error_telemetry_ledger.jsonl
+tracker.log
+daemon.log
+nohup.out
+
+# AI Studio & Local Session Artifacts
+.ai_session/
+.studio_cache/
+*.tmp
+*.bak
+
+# Build Outputs, Bundles & Android/Gradle Artifacts
+dist/
 build/
-release/
-*.apk
-*.so
-.externalNativeBuild
-.cxx
-*.zip
-
-# Local configuration file (sdk path, etc)
-local.properties
-
-# Gradle generated files
+out/
+.next/
+.nuxt/
+coverage/
+*.apkmonti
+*.apkm
+*.aab
 .gradle/
+local.properties
+.cxx/
+.externalNativeBuild/
 
-# Signing files
-.signing/
-
-# Intellij
-.idea/
-*.iml
-
-# Vim
-*.swo
-*.swp
-
-# OS-specific files
+# OS & Editor Metadata
 .DS_Store
 .DS_Store?
 ._*
 .Spotlight-V100
 .Trashes
-.swp
 ehthumbs.db
 Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
