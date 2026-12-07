@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!DOCTYPE resources [
+    <!ENTITY TERMUX_PACKAGE_NAME "com.termux">
+    <!ENTITY TERMUX_APP_NAME "Termux">
+    <!ENTITY TERMUX_API_APP_NAME "Termux:API">
+    <!ENTITY TERMUX_BOOT_APP_NAME "Termux:Boot">
+    <!ENTITY TERMUX_FLOAT_APP_NAME "Termux:Float">
+    <!ENTITY TERMUX_STYLING_APP_NAME "Termux:Styling">
+    <!ENTITY TERMUX_TASKER_APP_NAME "Termux:Tasker">
+    <!ENTITY TERMUX_WIDGET_APP_NAME "Termux:Widget">
+    ]>
+
+<resources>
+
+    <string name="shared_user_label">usuário do &TERMUX_APP_NAME;</string>
+
+
+
+    <!-- Termux RUN_COMMAND permission -->
+    <string name="permission_run_command_label">Executar comandos no ambiente do &TERMUX_APP_NAME;</string>
+    <string name="permission_run_command_description">executar comandos arbitrários dentro do ambiente do &TERMUX_APP_NAME;
+        e acessar arquivos</string>
+
+
+
+    <!-- Termux Bootstrap Packages Installation -->
+    <string name="bootstrap_installer_body">Instalando pacotes de inicialização…</string>
+    <string name="bootstrap_error_title">Não foi possível instalar o bootstrap</string>
+    <string name="bootstrap_error_body">O &TERMUX_APP_NAME; não conseguiu instalar os pacotes de inicialização.</string>
+    <string name="bootstrap_error_abort">Abortar</string>
+    <string name="bootstrap_error_try_again">Tentar novamente</string>
+    <string name="bootstrap_error_not_primary_user_message">O &TERMUX_APP_NAME; só pode ser executado pelo usuário principal.
+        \nOs binários de inicialização compilados para o &TERMUX_APP_NAME; têm o caminho $PREFIX fixo no código e não podem ser instalados
+        em nenhum caminho diferente de:\n%1$s.</string>
+    <string name="bootstrap_error_installed_on_portable_sd">O &TERMUX_APP_NAME; não pode ser instalado em um
+        cartão SD portátil/externo/removível no seu dispositivo.
+        \nOs binários de inicialização compilados para o &TERMUX_APP_NAME; têm o caminho $PREFIX fixo no código e não podem ser instalados
+        em nenhum caminho diferente de:\n%1$s.</string>
+
+
+
+    <!-- Terminal Sidebar and Shortcuts -->
+    <string name="action_new_session">Nova sessão</string>
+    <string name="action_new_session_failsafe">À prova de falhas</string>
+    <string name="title_max_terminals_reached">Limite de terminais atingido</string>
+    <string name="msg_max_terminals_reached">Feche os terminais existentes antes de criar novos.</string>
+
+    <string name="title_rename_session">Definir nome da sessão</string>
+    <string name="action_rename_session_confirm">Definir</string>
+    <string name="title_create_named_session">Nova sessão nomeada</string>
+    <string name="action_create_named_session_confirm">Criar</string>
+
+    <string name="action_toggle_soft_keyboard">Teclado</string>
+
+    <string name="msg_enabling_terminal_toolbar">Ativando a barra de ferramentas do terminal</string>
+    <string name="msg_disabling_terminal_toolbar">Desativando a barra de ferramentas do terminal</string>
+
+
+
+    <!-- Terminal Popup -->
+    <string name="action_select_url">Selecionar URL</string>
+    <string name="title_select_url_dialog">Toque no URL para copiar ou pressione e segure para abrir</string>
+    <string name="title_select_url_none_found">Nenhum URL encontrado no terminal.</string>
+    <string name="msg_select_url_copied_to_clipboard">URL copiado para a área de transferência</string>
+
+    <string name="action_share_transcript">Compartilhar transcrição</string>
+    <string name="title_share_transcript">Transcrição do terminal</string>
+    <string name="title_share_transcript_with">Enviar transcrição para:</string>
+
+    <string name="action_share_selected_text">Compartilhar texto selecionado</string>
+    <string name="title_share_selected_text">Texto do terminal</string>
+    <string name="title_share_selected_text_with">Enviar texto selecionado para:</string>
+
+    <string name="action_autofill_username">Preencher nome de usuário automaticamente</string>
+    <string name="action_autofill_password">Preencher senha automaticamente</string>
+
+    <string name="action_reset_terminal">Redefinir</string>
+    <string name="msg_terminal_reset">Terminal redefinido</string>
+
+    <string name="action_kill_process">Encerrar processo (%d)</string>
+    <string name="title_confirm_kill_process">Deseja mesmo encerrar esta sessão?</string>
+
+    <string name="action_style_terminal">Estilo</string>
+    <string name="action_toggle_keep_screen_on">Manter a tela ligada</string>
+    <string name="action_open_help">Ajuda</string>
+    <string name="action_open_settings">Configurações</string>
+
+    <string name="action_report_issue">Relatar problema</string>
+    <string name="msg_generating_report">Gerando relatório</string>
+    <string name="msg_add_termux_debug_info">Adicionar informações de depuração do &TERMUX_APP_NAME; ao relatório?</string>
+
+    <string name="error_styling_not_installed">O app de plugin &TERMUX_STYLING_APP_NAME; não está instalado.</string>
+    <string name="action_styling_install">Instalar</string>
+
+
+
+    <!-- Termux Notifications -->
+    <string name="notification_action_exit">Sair</string>
+    <string name="notification_action_wake_lock">Adquirir wakelock</string>
+    <string name="notification_action_wake_unlock">Liberar wakelock</string>
+
+
+
+    <!-- TermuxService -->
+    <string name="error_display_over_other_apps_permission_not_granted_to_start_terminal">O &TERMUX_APP_NAME; requer
+        a permissão \"Sobrepor a outros apps\" para iniciar sessões de terminal em segundo plano no Android >= 10.
+        Conceda-a em Configurações -> Apps -> &TERMUX_APP_NAME; -> Avançado</string>
+    <string name="error_termux_service_invalid_execution_command_runner">Executor de comando de execução inválido para o TermuxService: `%1$s`</string>
+    <string name="error_termux_service_unsupported_execution_command_runner">Executor de comando de execução não suportado para o TermuxService: `%1$s`</string>
+    <string name="error_termux_service_unsupported_execution_command_shell_create_mode">Modo de criação de shell do comando de execução não suportado para o TermuxService: `%1$s`</string>
+    <string name="error_termux_service_execution_command_shell_name_unset">O nome do shell não foi definido, mas o modo de criação de shell `%1$s` foi informado</string>
+
+
+
+    <!-- Termux RunCommandService -->
+    <string name="error_run_command_service_invalid_intent_action">Ação de intent inválida para o RunCommandService: `%1$s`</string>
+    <string name="error_run_command_service_invalid_execution_command_runner">Executor de comando de execução inválido para o RunCommandService: `%1$s`</string>
+    <string name="error_run_command_service_mandatory_extra_missing">Extra obrigatório ausente para o RunCommandService: \"%1$s\"</string>
+    <string name="error_run_command_service_api_help">Acesse %1$s para mais informações sobre o uso do Intent RUN_COMMAND.</string>
+
+
+
+    <!-- Termux File Receiver -->
+    <string name="title_file_received">Salvar arquivo em ~/downloads/</string>
+    <string name="action_file_received_edit">Editar</string>
+    <string name="action_file_received_open_directory">Abrir diretório</string>
+
+
+
+    <!-- Miscellaneous -->
+    <string name="error_termux_service_start_failed_general">Falha ao iniciar o TermuxService. Verifique o logcat para a mensagem de exceção.</string>
+    <string name="error_termux_service_start_failed_bg">Falha ao iniciar o TermuxService enquanto o app está em segundo plano devido às restrições de segundo plano do android.</string>
+
+
+
+    <!-- Termux Settings -->
+    <string name="title_activity_termux_settings">Configurações do &TERMUX_APP_NAME;</string>
+
+    <!-- Termux App Preferences -->
+    <string name="termux_preferences_summary">Preferências do app &TERMUX_APP_NAME;</string>
+
+        <!-- Debugging Preferences -->
+        <string name="termux_debugging_preferences_title">Depuração</string>
+        <string name="termux_debugging_preferences_summary">Preferências de depuração</string>
+
+            <!-- Logging Category -->
+            <string name="termux_logging_header">Registro de logs</string>
+
+                <!-- Log Level -->
+                <string name="termux_log_level_title">Nível de log</string>
+
+                <!-- Terminal View Key Logging -->
+                <string name="termux_terminal_view_key_logging_enabled_title">Registro de teclas da visualização do terminal</string>
+                <string name="termux_terminal_view_key_logging_enabled_off">Os logs não terão entradas para as teclas da visualização do terminal. (Padrão)</string>
+                <string name="termux_terminal_view_key_logging_enabled_on">Os logs do logcat terão entradas para as teclas da visualização do terminal.
+                    Elas são muito detalhadas e devem ser desativadas em circunstâncias normais, caso contrário causarão problemas de desempenho.</string>
+
+                <!-- Plugin Error Notifications -->
+                <string name="termux_plugin_error_notifications_enabled_title">Notificações de erro de plugin</string>
+                <string name="termux_plugin_error_notifications_enabled_off">Desativar os flashes e notificações de erros de plugin.</string>
+                <string name="termux_plugin_error_notifications_enabled_on">Mostrar flashes e notificações de erros de plugin. (Padrão)</string>
+
+                <!-- Crash Report Notifications -->
+                <string name="termux_crash_report_notifications_enabled_title">Notificações de relatório de falhas</string>
+                <string name="termux_crash_report_notifications_enabled_off">Desativar as notificações de relatórios de falhas.</string>
+                <string name="termux_crash_report_notifications_enabled_on">Mostrar notificações de relatórios de falhas. (Padrão)</string>
+
+
+        <!-- Terminal IO Preferences -->
+        <string name="termux_terminal_io_preferences_title">E/S do terminal</string>
+        <string name="termux_terminal_io_preferences_summary">Preferências de E/S do terminal</string>
+
+            <!-- Keyboard Category -->
+            <string name="termux_keyboard_header">Teclado</string>
+
+                <!-- Soft Keyboard -->
+                <string name="termux_soft_keyboard_enabled_title">Teclado virtual ativado</string>
+                <string name="termux_soft_keyboard_enabled_off">O teclado virtual será desativado.</string>
+                <string name="termux_soft_keyboard_enabled_on">O teclado virtual será ativado. (Padrão)</string>
+
+                <!-- Soft Keyboard Only If No Hardware-->
+                <string name="termux_soft_keyboard_enabled_only_if_no_hardware_title">Teclado virtual apenas sem teclado físico</string>
+                <string name="termux_soft_keyboard_enabled_only_if_no_hardware_off">O teclado virtual será ativado mesmo que
+                    um teclado físico esteja conectado. (Padrão)</string>
+                <string name="termux_soft_keyboard_enabled_only_if_no_hardware_on">O teclado virtual será ativado apenas se
+                    nenhum teclado físico estiver conectado.</string>
+
+
+        <!-- Terminal View Preferences -->
+        <string name="termux_terminal_view_preferences_title">Visualização do terminal</string>
+        <string name="termux_terminal_view_preferences_summary">Preferências da visualização do terminal</string>
+
+            <!-- View Category -->
+            <string name="termux_terminal_view_view_header">Visualização</string>
+
+                <!-- Terminal View Margin Adjustment -->
+                <string name="termux_terminal_view_terminal_margin_adjustment_title">Ajuste de margem do terminal</string>
+                <string name="termux_terminal_view_terminal_margin_adjustment_off">O ajuste de margem do terminal será desativado.</string>
+                <string name="termux_terminal_view_terminal_margin_adjustment_on">O ajuste de margem do terminal será ativado.
+                    Ele deve ficar ativado para tentar corrigir o problema em que o teclado virtual cobre parte das teclas extras/visualização do terminal.
+                    Se causar tremulação da tela no seu dispositivo, desative-o. (Padrão)</string>
+
+
+
+    <!-- Termux:API App Preferences -->
+    <string name="termux_api_preferences_summary">Preferências do app &TERMUX_API_APP_NAME;</string>
+
+
+
+    <!-- Termux:Float App Preferences -->
+    <string name="termux_float_preferences_summary">Preferências do app &TERMUX_FLOAT_APP_NAME;</string>
+
+
+
+    <!-- Termux:Tasker App Preferences -->
+    <string name="termux_tasker_preferences_summary">Preferências do app &TERMUX_TASKER_APP_NAME;</string>
+
+
+
+    <!-- Termux:Widget App Preferences -->
+    <string name="termux_widget_preferences_summary">Preferências do app &TERMUX_WIDGET_APP_NAME;</string>
+
+
+
+    <!-- About Preference -->
+    <string name="about_preference_title">Sobre</string>
+
+    <!-- Donate Preference -->
+    <string name="donate_preference_title">Doar</string>
+
+</resources>
