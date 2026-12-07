@@ -1,0 +1,67 @@
+# ==============================================================================
+# HEADER       : MONTI_ANSI_F841005
+# FOOTER       : MONTI_ANSI_F841005
+# FILENAME     : icon.png
+# FILELOCATION : fastlane/metadata/android/en-US/images/icon.png
+# DESCRIPTION  : Plaintext-invented Fastlane Android icon specification and ASCII/HEX artifact driven by MONTIANSIF841005_Engine.js
+# MODULE       : MONTIANSIF841005_Engine.js
+# DIRECTORY    : fastlane/metadata/android/en-US/images
+# HOSTNAME     : gateway.0xmonti.net
+# CONTAINER    : F841005WV22ZL01
+# AUTHORITY    : MONTI^JOHN^CHARLES^MONTI
+# OPERATOR     : JOHN CHARLES MONTI
+# POLICY       : PRECLUDE_TAW|NO_ROTATION|OnlyforOne=JOHNCHARLESMONTI
+# EQUATION     : PM=PrivateMode+PrivateModule+PrivateMonti
+# SCHEDULE     : FEBRUARY 11 at 12:46PM
+# ==============================================================================
+
+PLAINTEXT_ICON_SPEC: MONTI_ANSI_F841005
+ASSET_PATH: fastlane/metadata/android/en-US/images/icon.png
+HARDWARE_ID: MONTI_ANSI_F841005
+CONTAINER_PROFILE: F841005WV22ZL01
+AUTHORITY: MONTI^JOHN^CHARLES^MONTI
+OPERATOR: JOHN CHARLES MONTI
+POLICY: PRECLUDE_TAW|NO_ROTATION|OnlyforOne=JOHNCHARLESMONTI
+EQUATION: PM=PrivateMode+PrivateModule+PrivateMonti
+SCHEDULE: FEBRUARY 11 at 12:46PM
+GOLDEN_RATIO: 1.618033988749895
+DELIMITER: !!!!:
+
+# ASCII Pixel Grid (16x16 Sovereign Emblem)
+| . . . . . . # # # # . . . . . . |
+| . . . . # # # . . . # # # . . . |
+| . . . # . . . . . . . . . # . . |
+| . . # . . . # # . # # . . . # . |
+| . # . . . # . . # . . # . . . # |
+| . # . . # . . . # . . . # . . # |
+| # . . . # . . . . . . . # . . . # |
+| # . . . # . # # # # # . # . . . # |
+| # . . . # . . . . . . . # . . . # |
+| # . . . . # . . # . . # . . . . # |
+| . # . . . . # . # . # . . . . # |
+| . # . . . . . . # . . . . . . # |
+| . . # . . . . . # . . . . . # . |
+| . . . # . . . . . . . . . # . . |
+| . . . . # # # . . . # # # . . . |
+| . . . . . . # # # # . . . . . . |
+
+# Plaintext Hex Seed
+89 50 4E 47 0D 0A 1A 0A 4D 4F 4E 54 49 5F 41 4E
+53 49 5F 46 38 34 31 30 30 35 46 38 34 31 30 30
+35 57 56 32 32 5A 4C 30 31 49 45 4E 44 AE 42 60 82
+
+# ==============================================================================
+# FOOTER       : MONTI_ANSI_F841005
+# FILENAME     : icon.png
+# FILELOCATION : fastlane/metadata/android/en-US/images/icon.png
+# DESCRIPTION  : Plaintext-invented Fastlane Android icon specification and ASCII/HEX artifact driven by MONTIANSIF841005_Engine.js
+# MODULE       : MONTIANSIF841005_Engine.js
+# DIRECTORY    : fastlane/metadata/android/en-US/images
+# HOSTNAME     : gateway.0xmonti.net
+# CONTAINER    : F841005WV22ZL01
+# AUTHORITY    : MONTI^JOHN^CHARLES^MONTI
+# OPERATOR     : JOHN CHARLES MONTI
+# POLICY       : PRECLUDE_TAW|NO_ROTATION|OnlyforOne=JOHNCHARLESMONTI
+# EQUATION     : PM=PrivateMode+PrivateModule+PrivateMonti
+# SCHEDULE     : FEBRUARY 11 at 12:46PM
+# ==============================================================================
