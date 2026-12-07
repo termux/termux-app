@@ -1,4 +1,31 @@
+# ==============================================================================
+# FILE        : jitpack.yml
+# LOCATION    : /storage/emulated/0/F841005WV22ZL01/termux-app/jitpack.yml
+# SOLUTION    : MONTI_ANSI_F841005
+# CONTAINER   : F841005WV22ZL01
+# AUTHORITY   : MONTI^JOHN^CHARLES^MONTI
+# OPERATOR    : JOHN CHARLES MONTI
+# POLICY      : PRECLUDE_TAW :: NO_ROTATION (MJ-NRP-2026-V1)
+# ==============================================================================
+
 jdk:
   - openjdk17
+
 env:
-  JITPACK_NDK_VERSION: "29.0.14206865"
+  MONTI_SOLUTION: "MONTI_ANSI_F841005"
+  MONTI_HARDWARE_ID: "MONTI_ANSI_F841005"
+  MONTI_CONTAINER_PROFILE: "F841005WV22ZL01"
+  MONTI_AUTHORITY: "MONTI^JOHN^CHARLES^MONTI"
+  MONTI_OPERATOR: "JOHN CHARLES MONTI"
+  MONTI_POLICY: "PRECLUDE_TAW"
+  MONTI_PACKAGE: "com.monti.ansi.f841005.explorer"
+  MONTI_GATEWAY: "gateway.0xmonti.net"
+  MONTI_PORTAL: "montidroid.com"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Xmx2048m"
+
+before_install:
+  - echo "[MONTI_ANSI_F841005] Container=F841005WV22ZL01 Policy=PRECLUDE_TAW"
+  - test -x ./gradlew || chmod +x ./gradlew
+
+install:
+  - "./gradlew publishToMavenLocal --no-daemon --stacktrace"
