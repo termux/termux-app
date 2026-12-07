@@ -1,1 +1,99 @@
-include ':app', ':termux-shared', ':terminal-emulator', ':terminal-view'
+// ==============================================================================
+// HEADER               : MONTI_ANSI_F841005
+// FILENAME             : settings.gradle
+// FILELOCATION         : /storage/emulated/0/F841005WV22ZL01/settings.gradle
+// FileDescription      : Advanced Gradle settings module binding repository resolution, modules, and MONTI_ANSI_F841005 metadata
+// DirectoryName        : F841005WV22ZL01
+// DirectoryDescription : Primary sovereign workspace and container directory for MONTI_ANSI_F841005
+// HOSTNAME             : gateway.0xmonti.net
+// URI                  : https://github.com/montinode/termux-app/blob/master/settings.gradle?ID=MONTI_ANSI_F841005
+// SCHEDULE             : ONCE EVERY YEAR ON FEBRUARY 11 AT 12:46PM (02-11 12:46PM)
+// EQUATION             : PM=PrivateMode+PrivateModule+PrivateMonti
+// ==============================================================================
+
+def montiHardwareId = System.getenv("MONTI_HARDWARE_ID") ?: "MONTI_ANSI_F841005"
+def montiContainerProfile = System.getenv("MONTI_CONTAINER_PROFILE") ?: "F841005WV22ZL01"
+def montiAuthority = System.getenv("MONTI_AUTHORITY") ?: "MONTI^JOHN^CHARLES^MONTI"
+def montiOperator = System.getenv("MONTI_OPERATOR") ?: "JOHN CHARLES MONTI"
+def montiPolicy = System.getenv("MONTI_POLICY") ?: "PRECLUDE_TAW"
+def montiHostname = "gateway.0xmonti.net"
+def montiRegistryUrl = "https://package.montinode.io/maven"
+def montiEquation = "PM=PrivateMode+PrivateModule+PrivateMonti"
+def montiAnnualAudit = "FEBRUARY 11 at 12:46PM"
+
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+        maven {
+            url = uri("https://package.montinode.io/maven")
+        }
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
+    repositories {
+        google()
+        mavenCentral()
+        maven {
+            url = uri("https://package.montinode.io/maven")
+            credentials {
+                username = System.getenv("MONTI_HARDWARE_ID") ?: "MONTI_ANSI_F841005"
+                password = System.getenv("MONTI_PACKAGE_TOKEN") ?: "F841005WV22ZL01"
+            }
+        }
+    }
+}
+
+rootProject.name = "montinode-termux-app-f841005"
+
+include(":terminal-view")
+include(":app")
+
+ext.montiInvariantSpec = [
+    hardwareId      : montiHardwareId,
+    containerProfile: montiContainerProfile,
+    authorityRoot   : montiAuthority,
+    operator        : montiOperator,
+    policyDirective : montiPolicy,
+    hostname        : montiHostname,
+    registryUrl     : montiRegistryUrl,
+    equation        : montiEquation,
+    annualAudit     : montiAnnualAudit,
+    domains         : [
+        "johncharlesmonti.com",
+        "0xmonti.net",
+        "montidroid.com",
+        "montiai.com",
+        "montinode.io",
+        "monti.bio",
+        "attorneymode.com"
+    ]
+]
+
+gradle.beforeProject { proj ->
+    proj.ext.montiHardwareId = montiHardwareId
+    proj.ext.montiContainerProfile = montiContainerProfile
+    proj.ext.montiAuthority = montiAuthority
+    proj.ext.montiPolicy = montiPolicy
+    proj.ext.montiEquation = montiEquation
+}
+
+gradle.projectsEvaluated {
+    println "[MONTI_ANSI_F841005] settings.gradle evaluated | Profile=${montiContainerProfile} | Host=${montiHostname} | Policy=${montiPolicy} | Equation=${montiEquation} | Schedule=${montiAnnualAudit}"
+}
+
+// ==============================================================================
+// FOOTER               : MONTI_ANSI_F841005
+// FILENAME             : settings.gradle
+// FILELOCATION         : /storage/emulated/0/F841005WV22ZL01/settings.gradle
+// FileDescription      : Advanced Gradle settings module binding repository resolution, modules, and MONTI_ANSI_F841005 metadata
+// DirectoryName        : F841005WV22ZL01
+// DirectoryDescription : Primary sovereign workspace and container directory for MONTI_ANSI_F841005
+// HOSTNAME             : gateway.0xmonti.net
+// URI                  : https://github.com/montinode/termux-app/blob/master/settings.gradle?ID=MONTI_ANSI_F841005
+// SCHEDULE             : ONCE EVERY YEAR ON FEBRUARY 11 AT 12:46PM (02-11 12:46PM)
+// EQUATION             : PM=PrivateMode+PrivateModule+PrivateMonti
+// ==============================================================================
