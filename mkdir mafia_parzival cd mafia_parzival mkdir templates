@@ -1,0 +1,70 @@
+mkdir mafia_parzival
+cd mafia_parzival
+mkdir templates
+mafia_parzival/
+    app.py
+    templates/
+        index.html
+nano app.py
+
+import os
+from flask import Flask, render_template, request, jsonify
+from google import genai
+
+app = Flask(__name__)
+
+NOMBRE = "MAFIA BOYS PARZIVAL"
+MODELO = "gemini-3.8-flash"
+
+api_key = os.environ.get("GEMINI_API_KEY")
+
+if not api_key:
+    raise RuntimeError("Configura GEMINI_API_KEY antes de iniciar.")
+
+cliente = genai.Client(api_key=api_key)
+
+chat = cliente.chats.create(
+    model=MODELO,
+    config={
+        "system_instruction": """
+        Eres MAFIA BOYS PARZIVAL AI.
+        Eres un asistente inteligente, amable y respetuoso.
+        Hablas español.
+        Ayudas con tecnología, programación, matemáticas,
+        ciencias, tareas y cultura general.
+        Explicas de manera clara y sencilla.
+        No inventes información cuando no sepas algo.
+        """
+    }
+)
+
+@app.route("/")
+def inicio():
+    return render_template("index.html")
+
+@app.route("/preguntar", methods=["POST"])
+def preguntar():
+    datos = request.get_json()
+    mensaje = datos.get("mensaje", "").strip()
+
+    if not mensaje:
+        return jsonify({"respuesta": "Escribe o dicta un mensaje."}), 400
+
+    if len(mensaje) > 5000:
+        return jsonify({"respuesta": "El mensaje es demasiado largo."}), 400
+
+    try:
+        resultado = chat.send_message(mensaje)
+        return jsonify({
+            "respuesta": resultado.text or "No pude generar una respuesta."
+        })
+    except Exception:
+        app.logger.exception("Error al consultar Gemini")
+        return jsonify({
+            "respuesta": "No pude conectarme. Revisa tu internet o la configuración."
+        }), 500
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000, debug=False)
+
+nano templates/index.html
