@@ -10,6 +10,8 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Build;
 
+import com.termux.terminal.image.format.tiff.TiffImage;
+
 import java.util.Properties;
 
 /**
@@ -206,7 +208,7 @@ public class TerminalBitmap {
                 BitmapFactory.Options options = new BitmapFactory.Options();
                 options.inJustDecodeBounds = true;
                 try {
-                    BitmapFactory.decodeByteArray(image, 0, image.length, options);
+                    decodeByteArray(image, 0, image.length, options);
                 } catch (Throwable t) {
                     if (t instanceof OutOfMemoryError) System.gc();
                     Logger.logWarn(terminalBuffer.getClient(), LOG_TAG,
@@ -251,9 +253,9 @@ public class TerminalBitmap {
                         // Subsample the original image to get a smaller image to save memory.
                         BitmapFactory.Options scaleOptions = new BitmapFactory.Options();
                         scaleOptions.inSampleSize = scaleFactor;
-                        newBitmap = BitmapFactory.decodeByteArray(image, 0, image.length, scaleOptions);
+                        newBitmap = decodeByteArray(image, 0, image.length, scaleOptions);
                     } else {
-                        newBitmap = BitmapFactory.decodeByteArray(image, 0, image.length);
+                        newBitmap = decodeByteArray(image, 0, image.length);
                     }
                 } catch (Throwable t) {
                     if (t instanceof OutOfMemoryError) System.gc();
@@ -303,7 +305,7 @@ public class TerminalBitmap {
             } else {
                 // Create bitmap from image.
                 try {
-                    newBitmap = BitmapFactory.decodeByteArray(image, 0, image.length);
+                    newBitmap = decodeByteArray(image, 0, image.length);
                 } catch (Throwable t) {
                     if (t instanceof OutOfMemoryError) System.gc();
                     Logger.logError(terminalBuffer.getClient(), LOG_TAG,
@@ -478,6 +480,25 @@ public class TerminalBitmap {
             return bitmap != null ? bitmap : originalBitmap;
         } else {
             return originalBitmap;
+        }
+    }
+
+
+
+
+
+    public static Bitmap decodeByteArray(byte[] image, int offset,  int length) throws Throwable {
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        return decodeByteArray(image, offset, length, options);
+    }
+
+    public static Bitmap decodeByteArray(byte[] image, int offset, int length, BitmapFactory.Options options) throws Throwable {
+        if (TiffImage.isTiff(image, offset, length)) {
+            // Decode TIFF format manually, since `BitmapFactory` on Android does not support it.
+            // - https://github.com/termux/termux-app/pull/2973#issuecomment-4399717784
+            return TiffImage.decodeByteArray(image, offset, length, options);
+        } else {
+            return BitmapFactory.decodeByteArray(image, offset, length, options);
         }
     }
 
