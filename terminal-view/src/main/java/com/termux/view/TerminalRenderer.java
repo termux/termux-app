@@ -88,6 +88,17 @@ public final class TerminalRenderer {
             final char[] line = lineObject.mText;
             final int charsUsedInLine = lineObject.getSpaceUsed();
 
+            // Rows containing right-to-left text (Arabic, Hebrew, ...) are reordered visually so
+            // that the text is not rendered mirrored. The shaped drawTextRun() overload with an
+            // explicit text direction is only available since API 23.
+            if (!lineObject.mHasTerminalBitmap && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                && BidiRowLayout.containsRtl(line, charsUsedInLine)) {
+                BidiRowLayout bidiLayout = BidiRowLayout.compute(line, charsUsedInLine, columns);
+                drawBidiRow(canvas, lineObject, line, bidiLayout, palette, heightOffset, cursorX, selx1, selx2,
+                    cursorShape, reverseVideo);
+                continue;
+            }
+
             long lastRunStyle = 0;
             boolean lastRunInsideCursor = false;
             boolean lastRunInsideSelection = false;
@@ -176,6 +187,173 @@ public final class TerminalRenderer {
             }
             drawTextRun(canvas, line, palette, heightOffset, lastRunStartColumn, columnWidthSinceLastRun, lastRunStartIndex, charsSinceLastRun,
                 measuredWidthForRun, cursorColor, cursorShape, lastRunStyle, reverseVideo || invertCursorTextColor || lastRunInsideSelection);
+        }
+    }
+
+    /** Draw a row which contains right-to-left text, honouring the visual bidi order of its runs. */
+    private void drawBidiRow(Canvas canvas, TerminalRow lineObject, char[] text, BidiRowLayout layout,
+                             int[] palette, float y, int cursorX, int selx1, int selx2, int cursorShape,
+                             boolean reverseVideo) {
+        for (BidiRowLayout.Run run : layout.runs) {
+            int segmentCharStart = -1;
+            int segmentCharEnd = -1;
+            long segmentStyle = 0;
+            boolean segmentCursor = false;
+            boolean segmentSelected = false;
+            int segmentVisualLeft = 0;
+            int segmentVisualRight = 0;
+
+            for (int column = run.columnStart; column < run.columnEnd; column++) {
+                final int width = layout.columnWidth[column];
+                if (width <= 0) continue; // Second half of a wide character, drawn with its first half.
+
+                final int charStart = layout.columnCharStart[column];
+                final int charEnd = charStart + layout.columnCharCount[column];
+                final long style = lineObject.getStyle(column);
+                final boolean insideCursor = cursorX == column || (width == 2 && cursorX == column + 1);
+                final boolean insideSelection = column >= selx1 && column <= selx2;
+                final int visualLeft = layout.visualColumn[column];
+                final int visualRight = visualLeft + width;
+
+                if (segmentCharStart < 0 || style != segmentStyle || insideCursor != segmentCursor
+                    || insideSelection != segmentSelected) {
+                    if (segmentCharStart >= 0) {
+                        drawBidiSegment(canvas, text, run, segmentCharStart, segmentCharEnd, palette, y,
+                            segmentVisualLeft, segmentVisualRight - segmentVisualLeft, segmentCursor,
+                            segmentSelected, segmentStyle, cursorShape, reverseVideo);
+                    }
+                    segmentCharStart = charStart;
+                    segmentCharEnd = charEnd;
+                    segmentStyle = style;
+                    segmentCursor = insideCursor;
+                    segmentSelected = insideSelection;
+                    segmentVisualLeft = visualLeft;
+                    segmentVisualRight = visualRight;
+                } else {
+                    segmentCharEnd = charEnd;
+                    segmentVisualLeft = Math.min(segmentVisualLeft, visualLeft);
+                    segmentVisualRight = Math.max(segmentVisualRight, visualRight);
+                }
+            }
+
+            if (segmentCharStart >= 0) {
+                drawBidiSegment(canvas, text, run, segmentCharStart, segmentCharEnd, palette, y,
+                    segmentVisualLeft, segmentVisualRight - segmentVisualLeft, segmentCursor,
+                    segmentSelected, segmentStyle, cursorShape, reverseVideo);
+            }
+        }
+    }
+
+    /** Draw a part of a bidi run which shares one style and one cursor/selection state. */
+    private void drawBidiSegment(Canvas canvas, char[] text, BidiRowLayout.Run run, int charStart, int charEnd,
+                                 int[] palette, float y, int visualColumn, int visualColumns, boolean insideCursor,
+                                 boolean insideSelection, long textStyle, int cursorShape, boolean reverseVideo) {
+        int foreColor = TextStyle.decodeForeColor(textStyle);
+        final int effect = TextStyle.decodeEffect(textStyle);
+        int backColor = TextStyle.decodeBackColor(textStyle);
+        final boolean bold = (effect & (TextStyle.CHARACTER_ATTRIBUTE_BOLD | TextStyle.CHARACTER_ATTRIBUTE_BLINK)) != 0;
+        final boolean underline = (effect & TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE) != 0;
+        final boolean italic = (effect & TextStyle.CHARACTER_ATTRIBUTE_ITALIC) != 0;
+        final boolean strikeThrough = (effect & TextStyle.CHARACTER_ATTRIBUTE_STRIKETHROUGH) != 0;
+        final boolean dim = (effect & TextStyle.CHARACTER_ATTRIBUTE_DIM) != 0;
+
+        if ((foreColor & 0xff000000) != 0xff000000) {
+            // Let bold have bright colors if applicable (one of the first 8):
+            if (bold && foreColor >= 0 && foreColor < 8) foreColor += 8;
+            foreColor = palette[foreColor];
+        }
+
+        if ((backColor & 0xff000000) != 0xff000000) {
+            backColor = palette[backColor];
+        }
+
+        // Reverse video here if _one and only one_ of the reverse flags are set:
+        final boolean invertCursorTextColor = insideCursor && cursorShape == TerminalEmulator.TERMINAL_CURSOR_STYLE_BLOCK;
+        final boolean reverseVideoHere = (reverseVideo || invertCursorTextColor || insideSelection)
+            ^ ((effect & (TextStyle.CHARACTER_ATTRIBUTE_INVERSE)) != 0);
+        if (reverseVideoHere) {
+            int tmp = foreColor;
+            foreColor = backColor;
+            backColor = tmp;
+        }
+
+        float left = visualColumn * mFontWidth;
+        float right = left + visualColumns * mFontWidth;
+
+        if (backColor != palette[TextStyle.COLOR_INDEX_BACKGROUND]) {
+            // Only draw non-default background.
+            mTextPaint.setColor(backColor);
+            canvas.drawRect(left, y - mFontLineSpacingAndAscent + mFontAscent, right, y, mTextPaint);
+        }
+
+        if (insideCursor) {
+            mTextPaint.setColor(palette[TextStyle.COLOR_INDEX_CURSOR]);
+            float cursorHeight = mFontLineSpacingAndAscent - mFontAscent;
+            float cursorRight = right;
+            if (cursorShape == TerminalEmulator.TERMINAL_CURSOR_STYLE_UNDERLINE) cursorHeight /= 4.f;
+            else if (cursorShape == TerminalEmulator.TERMINAL_CURSOR_STYLE_BAR) cursorRight -= (((right - left) * 3) / 4.f);
+            canvas.drawRect(left, y - cursorHeight, cursorRight, y, mTextPaint);
+        }
+
+        if ((effect & TextStyle.CHARACTER_ATTRIBUTE_INVISIBLE) == 0) {
+            if (dim) {
+                int red = (0xFF & (foreColor >> 16));
+                int green = (0xFF & (foreColor >> 8));
+                int blue = (0xFF & foreColor);
+                red = red * 2 / 3;
+                green = green * 2 / 3;
+                blue = blue * 2 / 3;
+                foreColor = 0xFF000000 + (red << 16) + (green << 8) + blue;
+            }
+
+            mTextPaint.setFakeBoldText(bold);
+            mTextPaint.setUnderlineText(underline);
+            mTextPaint.setTextSkewX(italic ? -0.35f : 0.f);
+            mTextPaint.setStrikeThruText(strikeThrough);
+            mTextPaint.setColor(foreColor);
+
+            // Trailing blanks are only used to position the text, drawing them would stretch
+            // the shaped right-to-left run over the whole row instead of only its content.
+            int drawCharEnd = charEnd;
+            int contentColumns = visualColumns;
+            if (run.isRtl()) {
+                while (drawCharEnd > charStart && text[drawCharEnd - 1] == ' ') {
+                    drawCharEnd--;
+                    contentColumns--;
+                }
+            }
+
+            final int drawCharCount = drawCharEnd - charStart;
+            if (drawCharCount > 0 && contentColumns > 0) {
+                final float availableWidth = contentColumns * mFontWidth;
+                final float measuredWidth = mTextPaint.measureText(text, charStart, drawCharCount);
+                if (measuredWidth > 0.f) {
+                    // Left-to-right runs are scaled so that their glyphs fill exactly the columns
+                    // they occupy, the same way non monospaced characters are handled elsewhere.
+                    // Right-to-left runs are drawn at their natural width instead, so that shaped
+                    // Arabic glyphs keep their normal shape: stretching them over the whole run
+                    // looks like artificial elongation (kashida) rather than plain text. They are
+                    // only shrunk when they would otherwise not fit into their columns.
+                    final float scale = run.isRtl()
+                        ? Math.min(1.f, availableWidth / measuredWidth)
+                        : availableWidth / measuredWidth;
+                    // A right aligned paint anchors the text at the right edge of a right-to-left
+                    // run, which is where the run starts. With the default left alignment the run
+                    // would be drawn to the right of x instead. Alignment doesn't matter for
+                    // measureText(), so it is only changed for the actual draw call.
+                    mTextPaint.setTextAlign(run.isRtl() ? Paint.Align.RIGHT : Paint.Align.LEFT);
+                    final boolean needsScaling = Math.abs(scale - 1.f) > 0.001f;
+                    if (needsScaling) {
+                        canvas.save();
+                        canvas.scale(scale, 1.f);
+                    }
+                    final float x = (run.isRtl() ? right : left) / scale;
+                    canvas.drawTextRun(text, charStart, drawCharCount, run.charStart, run.charCount, x,
+                        y - mFontLineSpacingAndAscent, run.isRtl(), mTextPaint);
+                    if (needsScaling) canvas.restore();
+                    mTextPaint.setTextAlign(Paint.Align.LEFT);
+                }
+            }
         }
     }
 
