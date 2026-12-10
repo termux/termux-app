@@ -72,8 +72,9 @@ class DebuggingPreferencesDataStore extends PreferenceDataStore {
     private static DebuggingPreferencesDataStore mInstance;
 
     private DebuggingPreferencesDataStore(Context context) {
-        mContext = context;
-        mPreferences = TermuxAppSharedPreferences.build(context, true);
+        // The instance is kept in a static field, so it must not retain an activity context.
+        mContext = context.getApplicationContext();
+        mPreferences = TermuxAppSharedPreferences.build(mContext, true);
     }
 
     public static synchronized DebuggingPreferencesDataStore getInstance(Context context) {

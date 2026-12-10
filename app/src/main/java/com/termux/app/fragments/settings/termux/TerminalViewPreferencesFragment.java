@@ -35,8 +35,9 @@ class TerminalViewPreferencesDataStore extends PreferenceDataStore {
     private static TerminalViewPreferencesDataStore mInstance;
 
     private TerminalViewPreferencesDataStore(Context context) {
-        mContext = context;
-        mPreferences = TermuxAppSharedPreferences.build(context, true);
+        // The instance is kept in a static field, so it must not retain an activity context.
+        mContext = context.getApplicationContext();
+        mPreferences = TermuxAppSharedPreferences.build(mContext, true);
     }
 
     public static synchronized TerminalViewPreferencesDataStore getInstance(Context context) {
