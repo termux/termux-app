@@ -66,7 +66,15 @@ public final class TerminalRow {
         final int x1 = line.findStartOfColumn(sourceX1);
         final int x2 = line.findStartOfColumn(sourceX2);
         boolean startingFromSecondHalfOfWideChar = (sourceX1 > 0 && line.wideDisplayCharacterStartingAt(sourceX1 - 1));
-        final char[] sourceChars = (this == line) ? Arrays.copyOf(line.mText, line.mText.length) : line.mText;
+        // Text is snapshotted when a self-copy writes before the source ends: setChar()
+        // can shift the tail of mText, so a destination left of the source is not safe
+        // even when the column ranges do not overlap. Styles are one long per column
+        // and only need a snapshot when those ranges overlap.
+        final boolean self = this == line;
+        final int length = sourceX2 - sourceX1;
+        final boolean overlaps = destinationX < sourceX2 && sourceX1 < destinationX + length;
+        final char[] sourceChars = (self && destinationX < sourceX2) ? Arrays.copyOf(line.mText, line.mText.length) : line.mText;
+        final long[] sourceStyles = (self && overlaps) ? Arrays.copyOf(line.mStyle, line.mStyle.length) : line.mStyle;
         int latestNonCombiningWidth = 0;
         for (int i = x1; i < x2; i++) {
             char sourceChar = sourceChars[i];
@@ -82,7 +90,7 @@ public final class TerminalRow {
                 sourceX1 += latestNonCombiningWidth;
                 latestNonCombiningWidth = w;
             }
-            setChar(destinationX, codePoint, line.getStyle(sourceX1));
+            setChar(destinationX, codePoint, sourceStyles[sourceX1]);
         }
     }
 
