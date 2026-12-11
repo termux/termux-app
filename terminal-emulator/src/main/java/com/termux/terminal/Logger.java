@@ -77,4 +77,26 @@ public class Logger {
         return stackTraceString;
     }
 
+
+
+
+
+    public static String getThrowableStringForLogLevelDebug(TerminalSessionClient client, Throwable throwable) {
+        if (throwable == null) return null;
+        if (client != null && client.hasLogLevelDebug()) {
+            return getStackTraceString(throwable);
+        } else {
+            return throwable.getMessage();
+        }
+    }
+
+    public static String getThrowableStringForLogLevelVerbose(TerminalSessionClient client, Throwable throwable) {
+        if (throwable == null) return null;
+        if (client != null && client.hasLogLevelVerbose()) {
+            return getStackTraceString(throwable);
+        } else {
+            return throwable.getMessage();
+        }
+    }
+
 }

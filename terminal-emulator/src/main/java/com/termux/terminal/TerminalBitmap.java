@@ -176,7 +176,8 @@ public class TerminalBitmap {
         } catch (Throwable t) {
             if (t instanceof OutOfMemoryError) System.gc();
             Logger.logError(terminalBuffer.getClient(), LOG_TAG,
-                "Create terminal bitmap " + bitmapNum + " from terminal sixel failed: " + t.getMessage());
+                "Create terminal bitmap " + bitmapNum + " from terminal sixel failed: " +
+                    Logger.getThrowableStringForLogLevelVerbose(terminalBuffer.getClient(), t));
             return null;
         }
     }
@@ -210,7 +211,8 @@ public class TerminalBitmap {
                     if (t instanceof OutOfMemoryError) System.gc();
                     Logger.logWarn(terminalBuffer.getClient(), LOG_TAG,
                         "Decode bitmap failed while creating" +
-                            " terminal bitmap " + bitmapNum + " from image byte array: " + t.getMessage());
+                            " terminal bitmap " + bitmapNum + " from image byte array: " +
+                            Logger.getThrowableStringForLogLevelVerbose(terminalBuffer.getClient(), t));
                 }
 
 
@@ -257,7 +259,8 @@ public class TerminalBitmap {
                     if (t instanceof OutOfMemoryError) System.gc();
                     Logger.logError(terminalBuffer.getClient(), LOG_TAG,
                         "Create terminal bitmap " + bitmapNum + " from image byte array failed:" +
-                            " Decode scaled bitmap for scale factor " + scaleFactor + " failed: " + t.getMessage());
+                            " Decode scaled bitmap for scale factor " + scaleFactor + " failed: " +
+                            Logger.getThrowableStringForLogLevelVerbose(terminalBuffer.getClient(), t));
                     return null;
                 }
                 if (newBitmap == null) {
@@ -293,7 +296,8 @@ public class TerminalBitmap {
                     if (t instanceof OutOfMemoryError) System.gc();
                     Logger.logError(terminalBuffer.getClient(), LOG_TAG,
                         "Create terminal bitmap " + bitmapNum + " from image byte array failed:" +
-                            " Create scaled bitmap failed: " + t.getMessage());
+                            " Create scaled bitmap failed: " +
+                            Logger.getThrowableStringForLogLevelVerbose(terminalBuffer.getClient(), t));
                     return null;
                 }
             } else {
@@ -304,7 +308,8 @@ public class TerminalBitmap {
                     if (t instanceof OutOfMemoryError) System.gc();
                     Logger.logError(terminalBuffer.getClient(), LOG_TAG,
                         "Create terminal bitmap " + bitmapNum + " from image byte array failed:" +
-                            " Create full bitmap failed: " + t.getMessage());
+                            " Create full bitmap failed: " +
+                            Logger.getThrowableStringForLogLevelVerbose(terminalBuffer.getClient(), t));
                     return null;
                 }
             }
@@ -332,7 +337,8 @@ public class TerminalBitmap {
         } catch (Throwable t) {
             if (t instanceof OutOfMemoryError) System.gc();
             Logger.logError(terminalBuffer.getClient(), LOG_TAG,
-                "Create terminal bitmap " + bitmapNum + " from image byte array failed: " + t.getMessage());
+                "Create terminal bitmap " + bitmapNum + " from image byte array failed: " +
+                    Logger.getThrowableStringForLogLevelVerbose(terminalBuffer.getClient(), t));
             return null;
         }
     }
@@ -346,7 +352,8 @@ public class TerminalBitmap {
         } catch (Throwable t) {
             if (t instanceof OutOfMemoryError) System.gc();
             Logger.logError(terminalBuffer.getClient(), LOG_TAG,
-                "Create terminal bitmap " + bitmapNum + " from bitmap failed: " + t.getMessage());
+                "Create terminal bitmap " + bitmapNum + " from bitmap failed: " +
+                    Logger.getThrowableStringForLogLevelVerbose(terminalBuffer.getClient(), t));
             return null;
         }
     }
@@ -451,7 +458,8 @@ public class TerminalBitmap {
         } catch (Throwable t) {
             if (t instanceof OutOfMemoryError) System.gc();
             Logger.logError(client, logTag, "Resize " + label + " bitmap to" +
-                " width " + bitmapWidth + " and height " + bitmapHeight + " failed: " + t.getMessage());
+                " width " + bitmapWidth + " and height " + bitmapHeight + " failed: " +
+                Logger.getThrowableStringForLogLevelVerbose(client, t));
             return null;
         }
     }
