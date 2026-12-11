@@ -19,10 +19,12 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.os.BundleCompat;
 
 import com.termux.shared.interact.ShareUtils;
 import com.termux.shared.logger.Logger;
@@ -85,6 +87,14 @@ public class TextIOActivity extends AppCompatActivity {
             mBundle = savedInstanceState;
 
         updateUI();
+
+        // Confirm the current text on back button press instead of discarding it.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                confirm();
+            }
+        });
     }
 
     @Override
@@ -104,7 +114,7 @@ public class TextIOActivity extends AppCompatActivity {
             finish(); return;
         }
 
-        mTextIOInfo = (TextIOInfo) mBundle.getSerializable(EXTRA_TEXT_IO_INFO_OBJECT);
+        mTextIOInfo = BundleCompat.getSerializable(mBundle, EXTRA_TEXT_IO_INFO_OBJECT, TextIOInfo.class);
         if (mTextIOInfo == null) {
             finish(); return;
         }
@@ -230,11 +240,6 @@ public class TextIOActivity extends AppCompatActivity {
         }
 
         return false;
-    }
-
-    @Override
-    public void onBackPressed() {
-        confirm();
     }
 
     /** Confirm current text and send it back to calling {@link Activity}. */

@@ -35,8 +35,9 @@ class TermuxWidgetPreferencesDataStore extends PreferenceDataStore {
     private static TermuxWidgetPreferencesDataStore mInstance;
 
     private TermuxWidgetPreferencesDataStore(Context context) {
-        mContext = context;
-        mPreferences = TermuxWidgetAppSharedPreferences.build(context, true);
+        // The instance is kept in a static field, so it must not retain an activity context.
+        mContext = context.getApplicationContext();
+        mPreferences = TermuxWidgetAppSharedPreferences.build(mContext, true);
     }
 
     public static synchronized TermuxWidgetPreferencesDataStore getInstance(Context context) {
