@@ -118,6 +118,44 @@ public class UnicodeInputTest extends TerminalTestCase {
 		withTerminalSized(3, 2).enterString("abc\033[3D枝").assertLinesAre("枝c", "   ");
 	}
 
+	public void testEmojiVariationSelectorWidening() throws Exception {
+		// https://github.com/termux/termux-app/issues/5251 - U+2764 HEAVY BLACK HEART is narrow
+		// by default, but should occupy two columns like other emoji once immediately followed
+		// by U+FE0F VARIATION SELECTOR-16 requesting an emoji-style rendering ("❤️").
+		withTerminalSized(5, 2).enterString("a❤️b").assertLinesAre("a❤️b ", "     ").assertCursorAt(0, 4);
+
+		// A code point that is already double-width on its own (e.g. an East Asian wide
+		// character, U+679D here) is unaffected by a following variation selector.
+		withTerminalSized(5, 2).enterString("枝️b").assertLinesAre("枝️b  ", "     ");
+
+		// No room to widen into an extra column: the selector is simply dropped rather than
+		// corrupting the last column.
+		withTerminalSized(3, 2).enterString("ab❤️").assertLinesAre("ab❤", "   ");
+	}
+
+	public void testEmojiVariationSelectorAtRightMargin() throws Exception {
+		// A heart widened by U+FE0F into the last two columns must set the pending auto-wrap,
+		// so the next character wraps instead of overwriting the second half of the emoji.
+		withTerminalSized(4, 2).enterString("ab\u2764\uFE0FX").assertLinesAre("ab\u2764\uFE0F", "X   ").assertCursorAt(1, 1);
+		// Same as an emoji that is wide on its own.
+		withTerminalSized(4, 2).enterString("ab\uD83D\uDC9AX").assertLinesAre("ab\uD83D\uDC9A", "X   ").assertCursorAt(1, 1);
+	}
+
+	public void testEmojiVariationSelectorResize() throws Exception {
+		withTerminalSized(8, 2).enterString("a\u2764\uFE0Fbc").assertLinesAre("a\u2764\uFE0Fbc   ", "        ");
+		resize(7, 2).assertLinesAre("a\u2764\uFE0Fbc  ", "       ").assertCursorAt(0, 5);
+	}
+
+	public void testEmojiVariationSelectorInsertCharacters() throws Exception {
+		// CSI 2 @ copies the row through TerminalRow.copyInterval().
+		withTerminalSized(8, 2).enterString("a\u2764\uFE0Fbc\r\033[2@").assertLinesAre("  a\u2764\uFE0Fbc ", "        ");
+	}
+
+	public void testEmojiVariationSelectorAfterCombiningMark() throws Exception {
+		// The selector does not directly follow the heart, so the sequence stays one cell wide.
+		withTerminalSized(6, 2).enterString("a\u2764\u0301\uFE0Fb").assertLinesAre("a\u2764\u0301\uFE0Fb   ", "      ").assertCursorAt(0, 3);
+	}
+
 	public void testOverlongUtf8Encoding() throws Exception {
 		// U+0020 should be encoded as 0x20, 0xc0 0xa0 is an overlong encoding
 		// so should be replaced with the replacement char U+FFFD.
