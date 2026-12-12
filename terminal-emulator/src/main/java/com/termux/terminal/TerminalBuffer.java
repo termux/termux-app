@@ -10,6 +10,8 @@ import android.graphics.Rect;
 
 import android.os.SystemClock;
 
+import androidx.annotation.NonNull;
+
 /**
  * A circular buffer of {@link TerminalRow}:s which keeps notes about what is visible on a logical screen and the scroll
  * history.
@@ -584,16 +586,25 @@ public final class TerminalBuffer {
         return terminalBitmap != null ? terminalBitmap.mBitmap : null;
     }
 
-
     public synchronized Rect getSixelRect(long style) {
         TerminalBitmap terminalBitmap = getTerminalBitmap(style);
         if (terminalBitmap == null) {
             return null;
         }
 
+        return getSixelRect(style, terminalBitmap);
+    }
+
+    public Rect getSixelRect(long style, @NonNull TerminalBitmap terminalBitmap) {
+        Rect rect = new Rect();
+        setSixelRect(style, terminalBitmap, rect);
+        return rect;
+    }
+
+    public void setSixelRect(long style, @NonNull TerminalBitmap terminalBitmap, @NonNull Rect rect) {
         int x = TextStyle.getTerminalBitmapX(style);
         int y = TextStyle.getTerminalBitmapY(style);
-        return new Rect(
+        rect.set(
             x * terminalBitmap.mCellWidth,
             y * terminalBitmap.mCellHeight,
             (x + 1) * terminalBitmap.mCellWidth,
