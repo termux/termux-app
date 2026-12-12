@@ -9,6 +9,7 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.Build;
 
+import com.termux.terminal.TerminalBitmap;
 import com.termux.terminal.TerminalBuffer;
 import com.termux.terminal.TerminalEmulator;
 import com.termux.terminal.TerminalRow;
@@ -34,6 +35,20 @@ public final class TerminalRenderer {
     private final int mFontAscent;
     /** The {@link #mFontLineSpacing} + {@link #mFontAscent}. */
     final int mFontLineSpacingAndAscent;
+
+
+    /*
+     * Reusable variables are defined so that new instances are not created/calculated for
+     * each cell/loop and instead setter methods can be called on a single instance before use to
+     * increase performance and reduce garbage collection.
+     */
+
+    /**
+     * Reusable bitmap {@link Rect} variables on which {@link Rect#set(int, int, int, int)} method
+     * can be called for reuse.
+     */
+    private final Rect mReusableBitmapSrcRect = new Rect();
+    private final RectF mReusableBitmapDestRect = new RectF();
 
     private final float[] asciiMeasures = new float[127];
 
@@ -115,16 +130,56 @@ public final class TerminalRenderer {
                             lastRunStartIndex, charsSinceLastRun, measuredWidthForRun,
                             cursorColor, cursorShape, lastRunStyle, reverseVideo || invertCursorTextColor || lastRunInsideSelection);
                     }
-                    Bitmap bitmap = mEmulator.getScreen().getSixelBitmap(style);
-                    if (bitmap != null) {
-                        float left = column * mFontWidth;
-                        float top = heightOffset - mFontLineSpacing;
-                        Rect bitmapSrcRect = mEmulator.getScreen().getSixelRect(style);
-                        RectF bitmapDestRect = new RectF(left, top, left + mFontWidth, top + mFontLineSpacing);
-                        canvas.drawBitmap(bitmap, bitmapSrcRect, bitmapDestRect, null);
+
+                    // Batch draw contiguous cells belonging to the same terminal bitmap row
+                    // (same bitmap num and Y, and X incremented by 1) by drawing one wider src/dst
+                    // rect and making a single call to `drawBitmap()` instead of one draw call
+                    // per cell.
+                    final int bitmapNum = TextStyle.getTerminalBitmapNum(style);
+                    final int bitmapY = TextStyle.getTerminalBitmapY(style);
+                    int expectedBitmapX = TextStyle.getTerminalBitmapX(style);
+
+                    final int bitmapRunStartColumn = column;
+                    int bitmapRunEndColumn = column;
+                    int bitmapRunEndCharIndex = currentCharIndex;
+
+                    while (bitmapRunEndColumn < columns) {
+                        final long candidateStyle = lineObject.getStyle(bitmapRunEndColumn);
+                        if (!TextStyle.isTerminalBitmap(candidateStyle)) break;
+                        if (TextStyle.getTerminalBitmapNum(candidateStyle) != bitmapNum ||
+                            TextStyle.getTerminalBitmapY(candidateStyle) != bitmapY ||
+                            TextStyle.getTerminalBitmapX(candidateStyle) != expectedBitmapX) {
+                            break;
+                        }
+
+                        bitmapRunEndCharIndex = advanceToNextCodePointIndex(line, charsUsedInLine, bitmapRunEndCharIndex);
+                        bitmapRunEndColumn++;
+                        expectedBitmapX++;
                     }
-                    column += 1;
-                    currentCharIndex = advanceToNextCodePointIndex(line, charsUsedInLine, charsForCodePoint, currentCharIndex);
+
+                    // Draw the batched bitmap slice spanning (bitmapRunStartColumn, bitmapRunEndColumn).
+                    final float bitmapTop = heightOffset - mFontLineSpacing;
+                    final TerminalBitmap terminalBitmap = screen.getTerminalBitmap(style);
+                    final Bitmap bitmap = terminalBitmap != null ? terminalBitmap.getBitmap() : null;
+                    if (bitmap != null && !bitmap.isRecycled()) {
+                        screen.setSixelRect(style, terminalBitmap, mReusableBitmapSrcRect);
+
+                        final int runColumns = bitmapRunEndColumn - bitmapRunStartColumn;
+                        final int srcCellWidth = mReusableBitmapSrcRect.width();
+                        mReusableBitmapSrcRect.right += (runColumns - 1) * srcCellWidth;
+
+                        mReusableBitmapDestRect.set(
+                            bitmapRunStartColumn * mFontWidth,
+                            bitmapTop,
+                            bitmapRunEndColumn * mFontWidth,
+                            bitmapTop + mFontLineSpacing
+                        );
+                        canvas.drawBitmap(bitmap, mReusableBitmapSrcRect, mReusableBitmapDestRect, null);
+                    }
+
+                    // Reset text run state to begin after the bitmap run.
+                    column = bitmapRunEndColumn;
+                    currentCharIndex = bitmapRunEndCharIndex;
 
                     measuredWidthForRun = 0.f;
                     lastRunStyle = 0;
