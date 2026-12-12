@@ -50,6 +50,14 @@ public final class TerminalRenderer {
     private final Rect mReusableBitmapSrcRect = new Rect();
     private final RectF mReusableBitmapDestRect = new RectF();
 
+    /**
+     * Reusable bitmap {@link Paint} variable on which {@link Paint#setColor(int)} method
+     * can be called for reuse.
+     */
+    private final Paint mReusableBitmapOverlayPaint = new Paint();
+    private final float mBitmapCursorUnderlineHeight;
+    private final float mBitmapCursorBarWidth;
+
     private final float[] asciiMeasures = new float[127];
 
     public TerminalRenderer(int textSize, Typeface typeface) {
@@ -64,6 +72,9 @@ public final class TerminalRenderer {
         mFontAscent = (int) Math.ceil(mTextPaint.ascent());
         mFontLineSpacingAndAscent = mFontLineSpacing + mFontAscent;
         mFontWidth = mTextPaint.measureText("X");
+
+        mBitmapCursorUnderlineHeight = Math.max(2.f, mFontLineSpacing / 12.f);
+        mBitmapCursorBarWidth = Math.max(2.f, mFontWidth / 12.f);
 
         StringBuilder sb = new StringBuilder(" ");
         for (int i = 0; i < asciiMeasures.length; i++) {
@@ -176,6 +187,12 @@ public final class TerminalRenderer {
                         );
                         canvas.drawBitmap(bitmap, mReusableBitmapSrcRect, mReusableBitmapDestRect, null);
                     }
+
+                    // Draw selection and cursor overlays across the bitmap cells even if bitmap is unavailable.
+                    drawBitmapOverlayRange(
+                        canvas, palette, cursorShape, cursorX, selx1, selx2,
+                        bitmapTop, bitmapRunStartColumn, bitmapRunEndColumn
+                    );
 
                     // Reset text run state to begin after the bitmap run.
                     column = bitmapRunEndColumn;
@@ -343,6 +360,49 @@ public final class TerminalRenderer {
         }
         return currentCharIndex;
     }
+
+
+    /** Draw semi-transparent selection and cursor overlays over a contiguous range of bitmap cells. */
+    private void drawBitmapOverlayRange(Canvas canvas, int[] palette, int cursorShape, int cursorX,
+                                        int selx1, int selx2, float top, int startColumn, int endColumn) {
+        final boolean runContainsCursor = cursorX >= startColumn && cursorX < endColumn;
+        final boolean runContainsSelection = selx2 >= startColumn && selx1 < endColumn;
+        if (!runContainsCursor && !runContainsSelection) return;
+
+        final float bottom = top + mFontLineSpacing;
+
+        // Batch contiguous selected bitmap columns into a single rectangle.
+        if (runContainsSelection) {
+            final int clampedSelStart = Math.max(startColumn, selx1);
+            final int clampedSelEnd = Math.min(endColumn - 1, selx2);
+            if (clampedSelStart <= clampedSelEnd) {
+                mReusableBitmapOverlayPaint.setColor((palette[TextStyle.COLOR_INDEX_FOREGROUND] & 0x00FFFFFF) | 0x60000000);
+                canvas.drawRect(
+                    clampedSelStart * mFontWidth,
+                    top,
+                    (clampedSelEnd + 1) * mFontWidth,
+                    bottom,
+                    mReusableBitmapOverlayPaint
+                );
+            }
+        }
+
+        // Draw cursor overlay, use full-cell block if cursor overlaps an active selection.
+        if (runContainsCursor) {
+            final boolean cursorInsideSelection = cursorX >= selx1 && cursorX <= selx2;
+            mReusableBitmapOverlayPaint.setColor((palette[TextStyle.COLOR_INDEX_CURSOR] & 0x00FFFFFF) | 0x60000000);
+            final float left = cursorX * mFontWidth;
+            final float right = left + mFontWidth;
+            if (!cursorInsideSelection && cursorShape == TerminalEmulator.TERMINAL_CURSOR_STYLE_UNDERLINE) {
+                canvas.drawRect(left, bottom - mBitmapCursorUnderlineHeight, right, bottom, mReusableBitmapOverlayPaint);
+            } else if (!cursorInsideSelection && cursorShape == TerminalEmulator.TERMINAL_CURSOR_STYLE_BAR) {
+                canvas.drawRect(left, top, left + mBitmapCursorBarWidth, bottom, mReusableBitmapOverlayPaint);
+            } else {
+                canvas.drawRect(left, top, right, bottom, mReusableBitmapOverlayPaint);
+            }
+        }
+    }
+
     public float getFontWidth() {
         return mFontWidth;
     }
