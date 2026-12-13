@@ -91,14 +91,4 @@ public class TermuxTerminalSessionClientBase implements TerminalSessionClient {
         Logger.logStackTrace(tag, e);
     }
 
-    @Override
-    public boolean hasLogLevelDebug() {
-        return Logger.getLogLevel() >= Logger.LOG_LEVEL_DEBUG;
-    }
-
-    @Override
-    public boolean hasLogLevelVerbose() {
-        return Logger.getLogLevel() >= Logger.LOG_LEVEL_VERBOSE;
-    }
-
 }
