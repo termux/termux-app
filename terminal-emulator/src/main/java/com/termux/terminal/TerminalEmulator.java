@@ -271,13 +271,13 @@ public final class TerminalEmulator {
     /**
      * The initial capacity for {@link #mTerminalControlArgs}.
      */
-    private static final int TERMINAL_CONTROL_ARGS__INITIAL_CAPACITY = 16;
+    public static final int TERMINAL_CONTROL_ARGS__INITIAL_CAPACITY = 16;
 
     /**
      * The default max length for {@link #mTerminalControlArgs}.
      * Needs to be large enough to contain reasonable OSC 52 pastes, sixel and iterm images data.
      */
-    private static final int TERMINAL_CONTROL_ARGS__DEFAULT_MAX_LENGTH = 16384;
+    public static final int TERMINAL_CONTROL_ARGS__DEFAULT_MAX_LENGTH = 16384;
 
     /**
      * The max length for {@link #mTerminalControlArgs} used by {@link #collectTerminalControlArgs(int)}.
@@ -2678,7 +2678,9 @@ public final class TerminalEmulator {
      */
     void setOscTypeVariables() {
         if (mOscType >= 0) return;
-        if (mTerminalControlArgs.indexOf(":") < 0) return;
+
+        // Wait until `mOscType` is fully received before parsing.
+        if (mTerminalControlArgs.indexOf(";") < 0) return;
 
         int value = -1;
         int argsLength = mTerminalControlArgs.length();
@@ -2703,7 +2705,7 @@ public final class TerminalEmulator {
             switch (mOscType) {
                 case 52:
                     // Android has a `~100KB` limit for sharing/sending `UTF-16` encoded `String`
-                    // with binder tranasactions, including clipboard, otherwise can result in a
+                    // with binder transactions, including clipboard, otherwise can result in a
                     // `TransactionTooLargeException`.
                     // - https://www.reddit.com/r/tasker/comments/prro8t/autoshare_crashed_when_i_pasted_the_file_path/
                     terminalControlArgsMaxLength = (100 * 1024)  +
