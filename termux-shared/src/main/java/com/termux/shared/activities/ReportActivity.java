@@ -1,9 +1,11 @@
 package com.termux.shared.activities;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.os.BundleCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -92,6 +94,13 @@ public class ReportActivity extends AppCompatActivity {
 
         updateUI();
 
+        // Both the back button and the toolbar up button remove the activity from the recents menu.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                finishAndRemoveTask();
+            }
+        });
     }
 
     @Override
@@ -137,7 +146,7 @@ public class ReportActivity extends AppCompatActivity {
                 }
             }
         } else {
-            mReportInfo = (ReportInfo) mBundle.getSerializable(EXTRA_REPORT_INFO_OBJECT);
+            mReportInfo = BundleCompat.getSerializable(mBundle, EXTRA_REPORT_INFO_OBJECT, ReportInfo.class);
         }
 
         if (mReportInfo == null) {
@@ -201,12 +210,6 @@ public class ReportActivity extends AppCompatActivity {
         }
 
         return true;
-    }
-
-    @Override
-    public void onBackPressed() {
-        // Remove activity from recents menu on back button press
-        finishAndRemoveTask();
     }
 
     @Override
