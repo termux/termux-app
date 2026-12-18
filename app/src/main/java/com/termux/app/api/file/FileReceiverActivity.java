@@ -211,7 +211,7 @@ public class FileReceiverActivity extends AppCompatActivity {
             return null;
         }
 
-        try {
+        try (in) {
             final File outFile = new File(receiveDir, attachmentFileName);
             try (FileOutputStream f = new FileOutputStream(outFile)) {
                 byte[] buffer = new byte[4096];
