@@ -27,6 +27,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityManager;
@@ -72,9 +73,7 @@ public final class TerminalView extends View {
     /** The top row of text to display. Ranges from -activeTranscriptRows to mEmulator.getMaxTopRow(). */
     int mTopRow;
     private boolean mSoftKeyboardPansMainScreen;
-    private int mUnobscuredRootWidth;
-    private int mUnobscuredRootHeight;
-    private int mUnobscuredViewHeight;
+    private final MainScreenLayoutHeightResolver mLayoutHeightResolver = new MainScreenLayoutHeightResolver();
     private int mLayoutRows;
     private int mVisibleRows;
     int[] mDefaultSelectors = new int[]{-1,-1,-1,-1};
@@ -295,7 +294,7 @@ public final class TerminalView extends View {
     public void setSoftKeyboardPansMainScreen(boolean enabled) {
         if (mSoftKeyboardPansMainScreen != enabled) {
             mSoftKeyboardPansMainScreen = enabled;
-            mUnobscuredViewHeight = 0;
+            mLayoutHeightResolver.invalidateBaseline();
             updateSize();
         }
     }
@@ -1014,83 +1013,104 @@ public final class TerminalView extends View {
 
     /** Notify that surrounding non-IME chrome (e.g. extra-keys toolbar) changed height/visibility. */
     public void onToolbarGeometryChanged() {
-        mUnobscuredViewHeight = 0;
+        mLayoutHeightResolver.invalidateBaseline();
     }
 
+    private boolean isInMultiWindowActivity() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false;
+        Context ctx = getContext();
+        while (ctx instanceof ContextWrapper && !(ctx instanceof Activity)) {
+            ctx = ((ContextWrapper) ctx).getBaseContext();
+        }
+        return ctx instanceof Activity && ((Activity) ctx).isInMultiWindowMode();
+    }
+
+    @Nullable
+    private static View findAppRootView(@Nullable View rootView) {
+        if (!(rootView instanceof ViewGroup)) return null;
+        View contentRoot = rootView.findViewById(android.R.id.content);
+        if (contentRoot instanceof ViewGroup && ((ViewGroup) contentRoot).getChildCount() > 0) {
+            return ((ViewGroup) contentRoot).getChildAt(0);
+        }
+        return null;
+    }
+
+    /**
+     * Measure how many pixels the IME is shrinking the app content area in this layout pass,
+     * unifying window-frame resize, root {@code paddingBottom}, and root {@code bottomMargin}.
+     * Returns {@code -1} if {@code appRoot} is not yet laid out under {@code rootView}.
+     */
+    private static int computeLayoutImeShrinkPx(View rootView, View appRoot, int rootH, int barsBottom) {
+        int appRootHeight = appRoot.getHeight();
+        if (appRootHeight <= 0) return -1;
+
+        int appRootBottomInRoot = appRootHeight;
+        View cursor = appRoot;
+        while (cursor != null && cursor != rootView) {
+            appRootBottomInRoot += cursor.getTop();
+            ViewParent parent = cursor.getParent();
+            cursor = (parent instanceof View) ? (View) parent : null;
+        }
+        if (cursor != rootView) return -1;
+
+        int contentBottomInRoot = appRootBottomInRoot - appRoot.getPaddingBottom();
+        int totalBottomInset = Math.max(0, rootH - contentBottomInRoot);
+        return Math.max(0, totalBottomInset - barsBottom);
+    }
+
+    @SuppressWarnings("deprecation")
     private int resolveLayoutHeight(int viewWidth, int viewHeight) {
         if (!mSoftKeyboardPansMainScreen) {
+            mLayoutHeightResolver.reset();
             return viewHeight;
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            Context ctx = getContext();
-            while (ctx instanceof ContextWrapper && !(ctx instanceof Activity)) {
-                ctx = ((ContextWrapper) ctx).getBaseContext();
-            }
-            if (ctx instanceof Activity && ((Activity) ctx).isInMultiWindowMode()) {
-                mUnobscuredViewHeight = 0;
-                return viewHeight;
-            }
+        if (isInMultiWindowActivity()) {
+            return mLayoutHeightResolver.resolve(viewHeight, viewWidth, viewHeight, false, 0, 0, true);
         }
 
         View rootView = getRootView();
         int rootW = (rootView != null && rootView.getWidth() > 0) ? rootView.getWidth() : viewWidth;
         int rootH = (rootView != null && rootView.getHeight() > 0) ? rootView.getHeight() : viewHeight;
 
-        boolean imeActive = false;
-        int imeShrinkPx = 0;
+        boolean insetsImeActive = false;
+        int barsBottom = 0;
+        int fallbackImeShrinkPx = 0;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             WindowInsets rootInsets = getRootWindowInsets();
             if (rootInsets != null) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     boolean imeVis = rootInsets.isVisible(WindowInsets.Type.ime());
                     int imeBottom = rootInsets.getInsets(WindowInsets.Type.ime()).bottom;
-                    int navBottom = rootInsets.getInsets(WindowInsets.Type.navigationBars()).bottom;
-                    imeShrinkPx = Math.max(0, imeBottom - navBottom);
-                    imeActive = imeVis || imeBottom > 0;
+                    barsBottom = rootInsets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()).bottom;
+                    fallbackImeShrinkPx = Math.max(0, imeBottom - barsBottom);
+                    insetsImeActive = imeVis || imeBottom > 0;
                 } else {
                     int bottomInset = rootInsets.getSystemWindowInsetBottom();
+                    barsBottom = rootInsets.getStableInsetBottom();
                     if (rootH > 0 && bottomInset > rootH / 6) {
-                        imeActive = true;
-                        imeShrinkPx = bottomInset;
+                        insetsImeActive = true;
+                        fallbackImeShrinkPx = Math.max(0, bottomInset - barsBottom);
                     }
                 }
             }
         }
 
-        int rootExtraBottomMargin = 0;
-        if (rootView instanceof ViewGroup) {
-            View contentRoot = rootView.findViewById(android.R.id.content);
-            if (contentRoot instanceof ViewGroup && ((ViewGroup) contentRoot).getChildCount() > 0) {
-                View appRoot = ((ViewGroup) contentRoot).getChildAt(0);
-                if (appRoot.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
-                    rootExtraBottomMargin = Math.max(0, ((ViewGroup.MarginLayoutParams) appRoot.getLayoutParams()).bottomMargin);
-                }
+        int rootBottomMargin = 0;
+        int layoutImeShrinkPx = fallbackImeShrinkPx;
+        View appRoot = findAppRootView(rootView);
+        if (appRoot != null) {
+            if (appRoot.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                rootBottomMargin = Math.max(0, ((ViewGroup.MarginLayoutParams) appRoot.getLayoutParams()).bottomMargin);
             }
-        }
-        if (rootExtraBottomMargin > 0) {
-            imeActive = true;
-        }
-
-        boolean sameWindowGeometry = (rootW == mUnobscuredRootWidth && rootH == mUnobscuredRootHeight);
-        if (!imeActive) {
-            mUnobscuredRootWidth = rootW;
-            mUnobscuredRootHeight = rootH;
-            mUnobscuredViewHeight = viewHeight;
-            return viewHeight;
+            int computedShrink = computeLayoutImeShrinkPx(rootView, appRoot, rootH, barsBottom);
+            layoutImeShrinkPx = (computedShrink >= 0)
+                ? computedShrink
+                : Math.max(fallbackImeShrinkPx, rootBottomMargin);
         }
 
-        if (sameWindowGeometry && mUnobscuredViewHeight >= viewHeight) {
-            return mUnobscuredViewHeight;
-        }
-
-        int estimated = viewHeight + Math.max(imeShrinkPx, rootExtraBottomMargin);
-        if (rootH >= viewHeight) {
-            estimated = Math.min(rootH, estimated);
-        }
-        mUnobscuredRootWidth = rootW;
-        mUnobscuredRootHeight = rootH;
-        mUnobscuredViewHeight = Math.max(viewHeight, estimated);
-        return mUnobscuredViewHeight;
+        return mLayoutHeightResolver.resolve(
+            viewHeight, rootW, rootH, insetsImeActive, rootBottomMargin, layoutImeShrinkPx, false);
     }
 
     /** Check if the terminal size in rows and columns should be updated. */
