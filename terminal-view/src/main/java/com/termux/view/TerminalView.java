@@ -342,13 +342,59 @@ public final class TerminalView extends View {
 
         return new BaseInputConnection(this, true) {
 
+            private final ImeDeleteFilter mImeDeleteFilter = new ImeDeleteFilter(new ImeDeleteFilter.Callbacks() {
+                @Override
+                public void sendDeleteKeys(int count) {
+                    sendDeleteKeyEvents(count);
+                }
+
+                @Override
+                public void scheduleFlush() {
+                    post(mFlushPendingDeletesRunnable);
+                }
+
+                @Override
+                public void cancelScheduledFlush() {
+                    removeCallbacks(mFlushPendingDeletesRunnable);
+                }
+
+                @Override
+                public void onPendingDeletesDropped(int count) {
+                    if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) {
+                        mClient.logInfo(LOG_TAG, "IME: Ignoring deletion of " + count + " trailing whitespace characters before enter key");
+                    }
+                }
+            });
+
+            private final Runnable mFlushPendingDeletesRunnable = () -> mImeDeleteFilter.flushPendingDeletes();
+
+            @Override
+            public boolean beginBatchEdit() {
+                mImeDeleteFilter.onBeginBatchEdit();
+                return super.beginBatchEdit();
+            }
+
+            @Override
+            public boolean endBatchEdit() {
+                mImeDeleteFilter.onEndBatchEdit();
+                return super.endBatchEdit();
+            }
+
+            @Override
+            public void closeConnection() {
+                mImeDeleteFilter.onCloseConnection();
+                super.closeConnection();
+            }
+
             @Override
             public boolean finishComposingText() {
                 if (TERMINAL_VIEW_KEY_LOGGING_ENABLED) mClient.logInfo(LOG_TAG, "IME: finishComposingText()");
                 super.finishComposingText();
 
-                sendTextToTerminal(getEditable());
-                getEditable().clear();
+                Editable content = getEditable();
+                if (content.length() > 0) mImeDeleteFilter.onCommitText(content);
+                sendTextToTerminal(content);
+                content.clear();
                 return true;
             }
 
@@ -362,6 +408,7 @@ public final class TerminalView extends View {
                 if (mEmulator == null) return true;
 
                 Editable content = getEditable();
+                mImeDeleteFilter.onCommitText(content);
                 sendTextToTerminal(content);
                 content.clear();
                 return true;
@@ -373,9 +420,20 @@ public final class TerminalView extends View {
                     mClient.logInfo(LOG_TAG, "IME: deleteSurroundingText(" + leftLength + ", " + rightLength + ")");
                 }
                 // The stock Samsung keyboard with 'Auto check spelling' enabled sends leftLength > 1.
-                KeyEvent deleteKey = new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL);
-                for (int i = 0; i < leftLength; i++) sendKeyEvent(deleteKey);
+                // ImeDeleteFilter decides when the deletes are sent as KEYCODE_DEL key events.
+                mImeDeleteFilter.onDeleteSurroundingText(leftLength);
                 return super.deleteSurroundingText(leftLength, rightLength);
+            }
+
+            @Override
+            public boolean sendKeyEvent(KeyEvent event) {
+                mImeDeleteFilter.onSendKeyEvent(event.getKeyCode(), event.getAction());
+                return super.sendKeyEvent(event);
+            }
+
+            private void sendDeleteKeyEvents(int count) {
+                KeyEvent deleteKey = new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL);
+                for (int i = 0; i < count; i++) super.sendKeyEvent(deleteKey);
             }
 
             void sendTextToTerminal(CharSequence text) {
