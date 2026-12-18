@@ -273,6 +273,8 @@ public abstract class TermuxSharedProperties {
                 return (int) getTerminalMarginVerticalInternalPropertyValueFromValue(value);
             case TermuxPropertyConstants.KEY_TERMINAL_TRANSCRIPT_ROWS:
                 return (int) getTerminalTranscriptRowsInternalPropertyValueFromValue(value);
+            case TermuxPropertyConstants.KEY_TEXT_SELECTION_TOOLBAR:
+                return (int) getTextSelectionToolbarInternalPropertyValueFromValue(value);
 
             /* float */
             case TermuxPropertyConstants.KEY_TERMINAL_TOOLBAR_HEIGHT_SCALE_FACTOR:
@@ -382,6 +384,18 @@ public abstract class TermuxSharedProperties {
      */
     public static int getTerminalCursorStyleInternalPropertyValueFromValue(String value) {
         return (int) SharedProperties.getDefaultIfNotInMap(TermuxPropertyConstants.KEY_TERMINAL_CURSOR_STYLE, TermuxPropertyConstants.MAP_TERMINAL_CURSOR_STYLE, SharedProperties.toLowerCase(value), TermuxPropertyConstants.DEFAULT_IVALUE_TERMINAL_CURSOR_STYLE, true, LOG_TAG);
+    }
+
+    /**
+     * Returns the internal value after mapping it based on
+     * {@link TermuxPropertyConstants#MAP_TEXT_SELECTION_TOOLBAR} if the value is not {@code null}
+     * and is valid, otherwise returns {@link TermuxPropertyConstants#DEFAULT_IVALUE_TEXT_SELECTION_TOOLBAR}.
+     *
+     * @param value The {@link String} value to convert.
+     * @return Returns the internal value for value.
+     */
+    public static int getTextSelectionToolbarInternalPropertyValueFromValue(String value) {
+        return (int) SharedProperties.getDefaultIfNotInMap(TermuxPropertyConstants.KEY_TEXT_SELECTION_TOOLBAR, TermuxPropertyConstants.MAP_TEXT_SELECTION_TOOLBAR, SharedProperties.toLowerCase(value), TermuxPropertyConstants.DEFAULT_IVALUE_TEXT_SELECTION_TOOLBAR, true, LOG_TAG);
     }
 
     /**
@@ -640,6 +654,10 @@ public abstract class TermuxSharedProperties {
 
     public int getTerminalCursorStyle() {
         return (int) getInternalPropertyValue(TermuxPropertyConstants.KEY_TERMINAL_CURSOR_STYLE, true);
+    }
+
+    public int getTextSelectionToolbar() {
+        return (int) getInternalPropertyValue(TermuxPropertyConstants.KEY_TEXT_SELECTION_TOOLBAR, true);
     }
 
     public int getTerminalMarginHorizontal() {
