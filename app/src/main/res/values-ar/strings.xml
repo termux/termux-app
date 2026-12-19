@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!DOCTYPE resources [
+    <!ENTITY TERMUX_PACKAGE_NAME "com.termux">
+    <!ENTITY TERMUX_APP_NAME "Termux">
+    <!ENTITY TERMUX_API_APP_NAME "Termux:API">
+    <!ENTITY TERMUX_BOOT_APP_NAME "Termux:Boot">
+    <!ENTITY TERMUX_FLOAT_APP_NAME "Termux:Float">
+    <!ENTITY TERMUX_STYLING_APP_NAME "Termux:Styling">
+    <!ENTITY TERMUX_TASKER_APP_NAME "Termux:Tasker">
+    <!ENTITY TERMUX_WIDGET_APP_NAME "Termux:Widget">
+    ]>
+
+<resources>
+
+    <string name="application_name">&TERMUX_APP_NAME;</string>
+    <string name="shared_user_label">مستخدم &TERMUX_APP_NAME;</string>
+
+
+
+    <!-- Termux RUN_COMMAND permission -->
+    <string name="permission_run_command_label">تنفيذ الأوامر في بيئة &TERMUX_APP_NAME;</string>
+    <string name="permission_run_command_description">تنفيذ أوامر عشوائية داخل بيئة &TERMUX_APP_NAME;
+        والوصول إلى الملفات</string>
+
+
+
+    <!-- Termux Bootstrap Packages Installation -->
+    <string name="bootstrap_installer_body">جارٍ تثبيت حزم التهيئة…</string>
+    <string name="bootstrap_error_title">تعذّر تثبيت حزم التهيئة</string>
+    <string name="bootstrap_error_body">لم يتمكّن &TERMUX_APP_NAME; من تثبيت حزم التهيئة.</string>
+    <string name="bootstrap_error_abort">إلغاء</string>
+    <string name="bootstrap_error_try_again">إعادة المحاولة</string>
+    <string name="bootstrap_error_not_primary_user_message">لا يمكن تشغيل &TERMUX_APP_NAME; إلا بصفة المستخدم الأساسي.
+        \nبرامج &TERMUX_APP_NAME; المترجمة تتضمّن مسار $PREFIX ثابتاً ولا يمكن تثبيتها
+        في أي مسار غير:\n%1$s.</string>
+    <string name="bootstrap_error_installed_on_portable_sd">لا يمكن تثبيت &TERMUX_APP_NAME; على
+        بطاقة SD خارجية أو قابلة للإزالة في جهازك.
+        \nبرامج &TERMUX_APP_NAME; المترجمة تتضمّن مسار $PREFIX ثابتاً ولا يمكن تثبيتها
+        في أي مسار غير:\n%1$s.</string>
+
+
+
+    <!-- Terminal Sidebar and Shortcuts -->
+    <string name="action_new_session">جلسة جديدة</string>
+    <string name="action_new_session_failsafe">جلسة احتياطية</string>
+    <string name="title_max_terminals_reached">بلغت الحد الأقصى للطرفيات</string>
+    <string name="msg_max_terminals_reached">أغلق الجلسات المفتوحة قبل إنشاء غيرها.</string>
+
+    <string name="title_rename_session">تعيين اسم الجلسة</string>
+    <string name="action_rename_session_confirm">تعيين</string>
+    <string name="title_create_named_session">جلسة جديدة باسم</string>
+    <string name="action_create_named_session_confirm">إنشاء</string>
+
+    <string name="action_toggle_soft_keyboard">لوحة المفاتيح</string>
+
+    <string name="msg_enabling_terminal_toolbar">تمكين شريط أدوات الطرفية</string>
+    <string name="msg_disabling_terminal_toolbar">تعطيل شريط أدوات الطرفية</string>
+
+
+
+    <!-- Terminal Popup -->
+    <string name="action_select_url">تحديد رابط</string>
+    <string name="title_select_url_dialog">انقر على الرابط لنسخه أو اضغط مطوّلاً لفتحه</string>
+    <string name="title_select_url_none_found">لم يُعثر على رابط في الطرفية.</string>
+    <string name="msg_select_url_copied_to_clipboard">نُسخ الرابط إلى الحافظة</string>
+
+    <string name="action_share_transcript">مشاركة نص الجلسة</string>
+    <string name="title_share_transcript">نص جلسة الطرفية</string>
+    <string name="title_share_transcript_with">إرسال النص إلى:</string>
+
+    <string name="action_share_selected_text">مشاركة النص المحدد</string>
+    <string name="title_share_selected_text">نص الطرفية</string>
+    <string name="title_share_selected_text_with">إرسال النص المحدد إلى:</string>
+
+    <string name="action_autofill_username">ملء اسم المستخدم تلقائياً</string>
+    <string name="action_autofill_password">ملء كلمة المرور تلقائياً</string>
+
+    <string name="action_reset_terminal">إعادة تعيين</string>
+    <string name="msg_terminal_reset">أُعيدت الطرفية</string>
+
+    <string name="action_kill_process">إنهاء العملية (%d)</string>
+    <string name="title_confirm_kill_process">هل تريد حقاً إنهاء هذه الجلسة؟</string>
+
+    <string name="action_style_terminal">المظهر</string>
+    <string name="action_toggle_keep_screen_on">إبقاء الشاشة قيد التشغيل</string>
+    <string name="action_open_help">مساعدة</string>
+    <string name="action_open_settings">الإعدادات</string>
+
+    <string name="action_report_issue">الإبلاغ عن مشكلة</string>
+    <string name="msg_generating_report">جارٍ إنشاء التقرير</string>
+    <string name="msg_add_termux_debug_info">إضافة معلومات تصحيح Termux إلى التقرير؟</string>
+
+    <string name="error_styling_not_installed">تطبيق الإضافة &TERMUX_STYLING_APP_NAME; غير مثبّت.</string>
+    <string name="action_styling_install">تثبيت</string>
+
+
+
+    <!-- Termux Notifications -->
+    <string name="notification_action_exit">خروج</string>
+    <string name="notification_action_wake_lock">الحصول على قفل الإيقاظ</string>
+    <string name="notification_action_wake_unlock">تحرير قفل الإيقاظ</string>
+
+
+
+    <!-- TermuxService -->
+    <string name="error_display_over_other_apps_permission_not_granted_to_start_terminal">يتطلّب &TERMUX_APP_NAME;
+        إذن \"العرض فوق التطبيقات الأخرى\" لبدء جلسات الطرفية من الخلفية على Android 10 أو أحدث.
+        امنحه من الإعدادات ← التطبيقات ← &TERMUX_APP_NAME; ← متقدّم</string>
+    <string name="error_termux_service_invalid_execution_command_runner">منفّذ أمر تنفيذ غير صالح إلى TermuxService: `%1$s`</string>
+    <string name="error_termux_service_unsupported_execution_command_runner">منفّذ أمر تنفيذ غير مدعوم إلى TermuxService: `%1$s`</string>
+    <string name="error_termux_service_unsupported_execution_command_shell_create_mode">وضع إنشاء صدفة غير مدعوم إلى TermuxService: `%1$s`</string>
+    <string name="error_termux_service_execution_command_shell_name_unset">لم يُعيَّن اسم الصدفة مع تمرير وضع الإنشاء `%1$s`</string>
+
+
+
+    <!-- Termux RunCommandService -->
+    <string name="error_run_command_service_invalid_intent_action">إجراء Intent غير صالح إلى RunCommandService: `%1$s`</string>
+    <string name="error_run_command_service_invalid_execution_command_runner">منفّذ أمر تنفيذ غير صالح إلى RunCommandService: `%1$s`</string>
+    <string name="error_run_command_service_mandatory_extra_missing">حقل إضافي إلزامي مفقود إلى RunCommandService: \"%1$s\"</string>
+    <string name="error_run_command_service_api_help">راجع %1$s لمزيد من المعلومات حول استخدام RUN_COMMAND Intent.</string>
+
+
+
+    <!-- Termux File Receiver -->
+    <string name="title_file_received">حفظ الملف في ~/downloads/</string>
+    <string name="action_file_received_edit">تعديل</string>
+    <string name="action_file_received_open_directory">فتح المجلد</string>
+
+
+
+    <!-- Miscellaneous -->
+    <string name="error_termux_service_start_failed_general">تعذّر بدء TermuxService. راجع logcat لرسالة الاستثناء.</string>
+    <string name="error_termux_service_start_failed_bg">تعذّر بدء TermuxService والتطبيق في الخلفية بسبب قيود الخلفية في أندرويد.</string>
+
+
+
+    <!-- Termux Settings -->
+    <string name="title_activity_termux_settings">إعدادات &TERMUX_APP_NAME;</string>
+
+    <!-- Termux App Preferences -->
+    <string name="termux_preferences_title">&TERMUX_APP_NAME;</string>
+    <string name="termux_preferences_summary">تفضيلات تطبيق &TERMUX_APP_NAME;</string>
+
+        <!-- Debugging Preferences -->
+        <string name="termux_debugging_preferences_title">التصحيح</string>
+        <string name="termux_debugging_preferences_summary">تفضيلات التصحيح</string>
+
+            <!-- Logging Category -->
+            <string name="termux_logging_header">التسجيل</string>
+
+                <!-- Log Level -->
+                <string name="termux_log_level_title">مستوى السجل</string>
+
+                <!-- Terminal View Key Logging -->
+                <string name="termux_terminal_view_key_logging_enabled_title">تسجيل مفاتيح عرض الطرفية</string>
+                <string name="termux_terminal_view_key_logging_enabled_off">لن تتضمّن السجلات مدخلات لمفاتيح عرض الطرفية. (افتراضي)</string>
+                <string name="termux_terminal_view_key_logging_enabled_on">ستتضمّن سجلات Logcat مدخلات لمفاتيح عرض الطرفية.
+                    هذه المدخلات مطوّلة جداً ويجب تعطيلها في الظروف العادية وإلا ستسبب مشكلات في الأداء.</string>
+
+                <!-- Plugin Error Notifications -->
+                <string name="termux_plugin_error_notifications_enabled_title">إشعارات أخطاء الإضافات</string>
+                <string name="termux_plugin_error_notifications_enabled_off">تعطيل الوميض والإشعارات لأخطاء الإضافات.</string>
+                <string name="termux_plugin_error_notifications_enabled_on">إظهار الوميض والإشعارات لأخطاء الإضافات. (افتراضي)</string>
+
+                <!-- Crash Report Notifications -->
+                <string name="termux_crash_report_notifications_enabled_title">إشعارات تقارير الأعطال</string>
+                <string name="termux_crash_report_notifications_enabled_off">تعطيل إشعارات تقارير الأعطال.</string>
+                <string name="termux_crash_report_notifications_enabled_on">إظهار إشعارات تقارير الأعطال. (افتراضي)</string>
+
+
+        <!-- Terminal IO Preferences -->
+        <string name="termux_terminal_io_preferences_title">إدخال/إخراج الطرفية</string>
+        <string name="termux_terminal_io_preferences_summary">تفضيلات إدخال/إخراج الطرفية</string>
+
+            <!-- Keyboard Category -->
+            <string name="termux_keyboard_header">لوحة المفاتيح</string>
+
+                <!-- Soft Keyboard -->
+                <string name="termux_soft_keyboard_enabled_title">تمكين لوحة المفاتيح اللمسية</string>
+                <string name="termux_soft_keyboard_enabled_off">ستُعطَّل لوحة المفاتيح اللمسية.</string>
+                <string name="termux_soft_keyboard_enabled_on">ستُفعَّل لوحة المفاتيح اللمسية. (افتراضي)</string>
+
+                <!-- Soft Keyboard Only If No Hardware-->
+                <string name="termux_soft_keyboard_enabled_only_if_no_hardware_title">لوحة المفاتيح اللمسية فقط عند عدم وجود لوحة مفاتيح فعلية</string>
+                <string name="termux_soft_keyboard_enabled_only_if_no_hardware_off">ستُفعَّل لوحة المفاتيح اللمسية حتى مع
+                    توصيل لوحة مفاتيح فعلية. (افتراضي)</string>
+                <string name="termux_soft_keyboard_enabled_only_if_no_hardware_on">ستُفعَّل لوحة المفاتيح اللمسية فقط
+                    عند عدم توصيل لوحة مفاتيح فعلية.</string>
+
+
+        <!-- Terminal View Preferences -->
+        <string name="termux_terminal_view_preferences_title">عرض الطرفية</string>
+        <string name="termux_terminal_view_preferences_summary">تفضيلات عرض الطرفية</string>
+
+            <!-- View Category -->
+            <string name="termux_terminal_view_view_header">العرض</string>
+
+                <!-- Terminal View Margin Adjustment -->
+                <string name="termux_terminal_view_terminal_margin_adjustment_title">تعديل هامش الطرفية</string>
+                <string name="termux_terminal_view_terminal_margin_adjustment_off">سيُعطَّل تعديل هامش الطرفية.</string>
+                <string name="termux_terminal_view_terminal_margin_adjustment_on">سيُفعَّل تعديل هامش الطرفية.
+                    يُنصح بتفعيله لمحاولة إصلاح تغطية لوحة المفاتيح اللمسية لجزء من المفاتيح الإضافية أو عرض الطرفية.
+                    إن تسبّب في وميض الشاشة على جهازك فعطّله. (افتراضي)</string>
+
+
+
+    <!-- Termux:API App Preferences -->
+    <string name="termux_api_preferences_title">&TERMUX_API_APP_NAME;</string>
+    <string name="termux_api_preferences_summary">تفضيلات تطبيق &TERMUX_API_APP_NAME;</string>
+
+
+
+    <!-- Termux:Float App Preferences -->
+    <string name="termux_float_preferences_title">&TERMUX_FLOAT_APP_NAME;</string>
+    <string name="termux_float_preferences_summary">تفضيلات تطبيق &TERMUX_FLOAT_APP_NAME;</string>
+
+
+
+    <!-- Termux:Tasker App Preferences -->
+    <string name="termux_tasker_preferences_title">&TERMUX_TASKER_APP_NAME;</string>
+    <string name="termux_tasker_preferences_summary">تفضيلات تطبيق &TERMUX_TASKER_APP_NAME;</string>
+
+
+
+    <!-- Termux:Widget App Preferences -->
+    <string name="termux_widget_preferences_title">&TERMUX_WIDGET_APP_NAME;</string>
+    <string name="termux_widget_preferences_summary">تفضيلات تطبيق &TERMUX_WIDGET_APP_NAME;</string>
+
+
+
+    <!-- About Preference -->
+    <string name="about_preference_title">حول</string>
+
+    <!-- Donate Preference -->
+    <string name="donate_preference_title">تبرّع</string>
+
+</resources>
