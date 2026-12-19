@@ -1364,7 +1364,7 @@ public final class TerminalEmulator {
             // command with image width and height to calculate expected capacity.
             mSixelArgsCapacity = SIXEL_ARGS__INITIAL_CAPACITY;
 
-            // The `P1; P2; P3;` arguements in `sixelDcsSetupArgs` are ignored as they are not supported currently (if ever).
+            // The `P1; P2; P3;` arguments in `sixelDcsSetupArgs` are ignored as they are not supported currently (if ever).
             mScreen.sixelStart(100, 100);
             clearTerminalControlArgs();
         }
