@@ -66,6 +66,12 @@ public final class TerminalView extends View {
     public static final int TERMINAL_CURSOR_BLINK_RATE_MIN = 100;
     public static final int TERMINAL_CURSOR_BLINK_RATE_MAX = 2000;
 
+    /** The text selection toolbar floats next to the selected text. */
+    public static final int TEXT_SELECTION_TOOLBAR_FLOATING = 0;
+    /** The text selection toolbar is a bar at the top of the window, away from the terminal text. */
+    public static final int TEXT_SELECTION_TOOLBAR_TOP = 1;
+    private int mTextSelectionToolbar = TEXT_SELECTION_TOOLBAR_FLOATING;
+
     /** The top row of text to display. Ranges from -activeTranscriptRows to 0. */
     int mTopRow;
     int[] mDefaultSelectors = new int[]{-1,-1,-1,-1};
@@ -278,6 +284,19 @@ public final class TerminalView extends View {
      */
     public void setIsTerminalViewKeyLoggingEnabled(boolean value) {
         TERMINAL_VIEW_KEY_LOGGING_ENABLED = value;
+    }
+
+    /**
+     * Sets where the text selection toolbar is shown. Takes effect at the next text selection.
+     *
+     * @param value {@link #TEXT_SELECTION_TOOLBAR_FLOATING} or {@link #TEXT_SELECTION_TOOLBAR_TOP}.
+     */
+    public void setTextSelectionToolbar(int value) {
+        mTextSelectionToolbar = value == TEXT_SELECTION_TOOLBAR_TOP ? TEXT_SELECTION_TOOLBAR_TOP : TEXT_SELECTION_TOOLBAR_FLOATING;
+    }
+
+    public int getTextSelectionToolbar() {
+        return mTextSelectionToolbar;
     }
 
 

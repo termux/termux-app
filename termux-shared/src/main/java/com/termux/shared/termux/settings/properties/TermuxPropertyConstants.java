@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Set;
 
 /*
- * Version: v0.18.0
+ * Version: v0.19.0
  * SPDX-License-Identifier: MIT
  *
  * Changelog
@@ -80,6 +80,9 @@ import java.util.Set;
  *
  * - 0.18.0 (2022-06-13)
  *      - Add `KEY_DISABLE_FILE_SHARE_RECEIVER` and `KEY_DISABLE_FILE_VIEW_RECEIVER`.
+ *
+ * - 0.19.0 (2026-12-18)
+ *      - Add `KEY_TEXT_SELECTION_TOOLBAR`.
  */
 
 /**
@@ -216,6 +219,25 @@ public final class TermuxPropertyConstants {
             .put(VALUE_TERMINAL_CURSOR_STYLE_BLOCK, IVALUE_TERMINAL_CURSOR_STYLE_BLOCK)
             .put(VALUE_TERMINAL_CURSOR_STYLE_UNDERLINE, IVALUE_TERMINAL_CURSOR_STYLE_UNDERLINE)
             .put(VALUE_TERMINAL_CURSOR_STYLE_BAR, IVALUE_TERMINAL_CURSOR_STYLE_BAR)
+            .build();
+
+
+
+    /** Defines the key for where the text selection toolbar is shown */
+    public static final String KEY_TEXT_SELECTION_TOOLBAR =  "text-selection-toolbar"; // Default: "text-selection-toolbar"
+
+    public static final String VALUE_TEXT_SELECTION_TOOLBAR_FLOATING = "floating";
+    public static final String VALUE_TEXT_SELECTION_TOOLBAR_TOP = "top";
+
+    public static final int IVALUE_TEXT_SELECTION_TOOLBAR_FLOATING = TerminalView.TEXT_SELECTION_TOOLBAR_FLOATING;
+    public static final int IVALUE_TEXT_SELECTION_TOOLBAR_TOP = TerminalView.TEXT_SELECTION_TOOLBAR_TOP;
+    public static final int DEFAULT_IVALUE_TEXT_SELECTION_TOOLBAR = IVALUE_TEXT_SELECTION_TOOLBAR_FLOATING;
+
+    /** Defines the bidirectional map for text selection toolbar values and their internal values */
+    public static final ImmutableBiMap<String, Integer> MAP_TEXT_SELECTION_TOOLBAR =
+        new ImmutableBiMap.Builder<String, Integer>()
+            .put(VALUE_TEXT_SELECTION_TOOLBAR_FLOATING, IVALUE_TEXT_SELECTION_TOOLBAR_FLOATING)
+            .put(VALUE_TEXT_SELECTION_TOOLBAR_TOP, IVALUE_TEXT_SELECTION_TOOLBAR_TOP)
             .build();
 
 
@@ -413,6 +435,7 @@ public final class TermuxPropertyConstants {
         KEY_TERMINAL_MARGIN_HORIZONTAL,
         KEY_TERMINAL_MARGIN_VERTICAL,
         KEY_TERMINAL_TRANSCRIPT_ROWS,
+        KEY_TEXT_SELECTION_TOOLBAR,
 
         /* float */
         KEY_TERMINAL_TOOLBAR_HEIGHT_SCALE_FACTOR,
