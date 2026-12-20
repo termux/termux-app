@@ -316,20 +316,23 @@ public final class TerminalView extends View {
                 // Some keyboards seems do not reset the internal state on TYPE_NULL.
                 // Affects mostly Samsung stock keyboards.
                 // https://github.com/termux/termux-app/issues/686
-                // However, this is not a valid value as per AOSP since `InputType.TYPE_CLASS_*` is
-                // not set and it logs a warning:
-                // W/InputAttributes: Unexpected input class: inputType=0x00080090 imeOptions=0x02000000
-                // https://cs.android.com/android/platform/superproject/+/android-11.0.0_r40:packages/inputmethods/LatinIME/java/src/com/android/inputmethod/latin/InputAttributes.java;l=79
-                outAttrs.inputType = InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+                // Using TYPE_CLASS_TEXT resets Samsung keyboard state (unlike TYPE_NULL) while
+                // TYPE_TEXT_FLAG_NO_SUGGESTIONS disables autocorrect/predictions.
+                // TYPE_TEXT_VARIATION_VISIBLE_PASSWORD was previously used here but it causes Samsung
+                // keyboard to treat the field as a password field and block CJK/Korean input entirely.
+                outAttrs.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
             } else {
-                // Using InputType.NULL is the most correct input type and avoids issues with other hacks.
+                // TYPE_NULL previously used here caused Gboard to enter "direct input" mode,
+                // bypassing composition API (setComposingText/commitText) and disabling CJK/Korean
+                // language switching. TYPE_CLASS_TEXT | TYPE_TEXT_FLAG_NO_SUGGESTIONS enables
+                // composition mode for Korean/CJK while keeping autocorrect/suggestions disabled.
                 //
-                // Previous keyboard issues:
+                // Previous keyboard issues with TYPE_CLASS_TEXT (may need to revisit if regressions):
                 // https://github.com/termux/termux-packages/issues/25
                 // https://github.com/termux/termux-app/issues/87.
                 // https://github.com/termux/termux-app/issues/126.
                 // https://github.com/termux/termux-app/issues/137 (japanese chars and TYPE_NULL).
-                outAttrs.inputType = InputType.TYPE_NULL;
+                outAttrs.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
             }
         } else {
             // Corresponds to android:inputType="text"
@@ -966,6 +969,9 @@ public final class TerminalView extends View {
             return true;
         } else if (event.isSystem()) {
             // Let system key events through.
+            return super.onKeyUp(keyCode, event);
+        } else if (keyCode == KeyEvent.KEYCODE_LANGUAGE_SWITCH) {
+            // Mirror onKeyDown handling: pass language switch to system so IME can toggle language.
             return super.onKeyUp(keyCode, event);
         }
 
