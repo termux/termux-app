@@ -77,6 +77,15 @@ public final class TerminalView extends View {
     private int mMouseScrollStartX = -1, mMouseScrollStartY = -1;
     /** Keep track of the time when a touch event leading to sending mouse scroll events started. */
     private long mMouseStartDownTime = -1;
+    private boolean mMouseSelecting = false;
+    private boolean mMouseSelectionDragged = false;
+    private boolean mMouseTrackingButtonDown = false;
+    private boolean mMouseNonPrimaryDown = false;
+    private float mMouseDownX, mMouseDownY;
+    private int mMouseAnchorCol, mMouseAnchorRow;
+    private long mLastMouseClickTime = 0L;
+    private int mLastMouseClickCol = -1, mLastMouseClickRow = -1;
+    private int mMouseClickCount = 0;
 
     final Scroller mScroller;
 
@@ -169,7 +178,7 @@ public final class TerminalView extends View {
             @Override
             public boolean onScroll(MotionEvent e, float distanceX, float distanceY) {
                 if (mEmulator == null) return true;
-                if (mEmulator.isMouseTrackingActive() && e.isFromSource(InputDevice.SOURCE_MOUSE)) {
+                if (mEmulator.isMouseTrackingActive() && e.isFromSource(InputDevice.SOURCE_MOUSE) && e.isButtonPressed(MotionEvent.BUTTON_PRIMARY)) {
                     // If moving with mouse pointer while pressing button, report that instead of scroll.
                     // This means that we never report moving with button press-events for touch input,
                     // since we cannot just start sending these events without a starting press event,
@@ -553,6 +562,20 @@ public final class TerminalView extends View {
         return new int[] { column, row };
     }
 
+    /** Return the column and scroll-adjusted row for an event, clamped to valid buffer bounds. */
+    public int[] getClampedColumnAndRow(MotionEvent event) {
+        int col = (int) Math.floor(event.getX() / mRenderer.mFontWidth);
+        int row = (int) Math.floor((event.getY() - mRenderer.mFontLineSpacingAndAscent) / mRenderer.mFontLineSpacing) + mTopRow;
+        int maxCol = Math.max(0, mEmulator.mColumns - 1);
+        int minRow = -mEmulator.getScreen().getActiveTranscriptRows();
+        int maxRow = mEmulator.mRows - 1;
+        if (col < 0) col = 0;
+        if (col > maxCol) col = maxCol;
+        if (row < minRow) row = minRow;
+        if (row > maxRow) row = maxRow;
+        return new int[] { col, row };
+    }
+
     /** Send a single mouse event code to the terminal. */
     void sendMouseEventCode(MotionEvent e, int button, boolean pressed) {
         int[] columnAndRow = getColumnAndRow(e, false);
@@ -606,37 +629,160 @@ public final class TerminalView extends View {
     @TargetApi(23)
     public boolean onTouchEvent(MotionEvent event) {
         if (mEmulator == null) return true;
-        final int action = event.getAction();
+        final int action = event.getActionMasked();
+
+        if (event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            if (!mMouseSelecting) {
+                if (event.isButtonPressed(MotionEvent.BUTTON_SECONDARY)) {
+                    if (action == MotionEvent.ACTION_DOWN) {
+                        mMouseNonPrimaryDown = true;
+                        showContextMenu();
+                    }
+                    return true;
+                } else if (event.isButtonPressed(MotionEvent.BUTTON_TERTIARY)) {
+                    if (action == MotionEvent.ACTION_DOWN) {
+                        mMouseNonPrimaryDown = true;
+                        ClipboardManager clipboardManager = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                        ClipData clipData = clipboardManager != null ? clipboardManager.getPrimaryClip() : null;
+                        if (clipData != null && clipData.getItemCount() > 0) {
+                            ClipData.Item clipItem = clipData.getItemAt(0);
+                            if (clipItem != null) {
+                                CharSequence text = clipItem.coerceToText(getContext());
+                                if (!TextUtils.isEmpty(text)) mEmulator.paste(text.toString());
+                            }
+                        }
+                    }
+                    return true;
+                } else if (mMouseNonPrimaryDown) {
+                    if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                        mMouseNonPrimaryDown = false;
+                    }
+                    return true;
+                }
+            }
+
+            boolean shiftHeld = (event.getMetaState() & KeyEvent.META_SHIFT_ON) != 0;
+            // Require explicit primary button press so two-finger touchpad scroll/pinch (buttonState == 0)
+            // falls through to GestureAndScaleRecognizer.
+            boolean primaryOnly = event.getButtonState() == MotionEvent.BUTTON_PRIMARY;
+
+            if (mMouseSelecting || (action == MotionEvent.ACTION_DOWN && primaryOnly && (!mEmulator.isMouseTrackingActive() || shiftHeld))) {
+                switch (action) {
+                    case MotionEvent.ACTION_DOWN:
+                        if (isSelectingText()) {
+                            stopTextSelectionMode(true);
+                        }
+                        requestFocus();
+                        int[] colRow = getClampedColumnAndRow(event);
+                        long now = event.getEventTime();
+                        if (now - mLastMouseClickTime <= ViewConfiguration.getDoubleTapTimeout()
+                            && Math.abs(colRow[0] - mLastMouseClickCol) <= 1
+                            && colRow[1] == mLastMouseClickRow) {
+                            mMouseClickCount++;
+                        } else {
+                            mMouseClickCount = 1;
+                        }
+                        mLastMouseClickTime = now;
+                        mLastMouseClickCol = colRow[0];
+                        mLastMouseClickRow = colRow[1];
+
+                        mMouseSelecting = true;
+                        mMouseSelectionDragged = false;
+                        mMouseDownX = event.getX();
+                        mMouseDownY = event.getY();
+                        mMouseAnchorCol = colRow[0];
+                        mMouseAnchorRow = colRow[1];
+
+                        if (mMouseClickCount == 2) {
+                            getTextSelectionCursorController().selectWordAt(event);
+                            mClient.copyModeChanged(true);
+                            mMouseSelectionDragged = true;
+                        } else if (mMouseClickCount >= 3) {
+                            getTextSelectionCursorController().selectLineAt(colRow[1]);
+                            mClient.copyModeChanged(true);
+                            mMouseSelectionDragged = true;
+                        }
+                        return true;
+
+                    case MotionEvent.ACTION_MOVE:
+                        if (!event.isButtonPressed(MotionEvent.BUTTON_PRIMARY)) {
+                            mMouseSelecting = false;
+                            boolean dragged = mMouseSelectionDragged;
+                            mMouseSelectionDragged = false;
+                            if (mMouseClickCount >= 3) mMouseClickCount = 0;
+                            if (dragged) {
+                                getTextSelectionCursorController().finishMouseSelection();
+                            }
+                            return true;
+                        }
+                        if (!mEmulator.isAlternateBufferActive()) {
+                            if (event.getY() < 0) {
+                                doScroll(event, -1);
+                            } else if (event.getY() > getHeight()) {
+                                doScroll(event, 1);
+                            }
+                        }
+                        int[] cur = getClampedColumnAndRow(event);
+                        if (!mMouseSelectionDragged) {
+                            float dx = event.getX() - mMouseDownX;
+                            float dy = event.getY() - mMouseDownY;
+                            if (dx * dx + dy * dy >= 16.0f || cur[0] != mMouseAnchorCol || cur[1] != mMouseAnchorRow) {
+                                mMouseSelectionDragged = true;
+                                mMouseClickCount = 0;
+                            }
+                        }
+                        if (mMouseSelectionDragged && mMouseClickCount < 2) {
+                            int x1 = mMouseAnchorCol, y1 = mMouseAnchorRow;
+                            int x2 = cur[0], y2 = cur[1];
+                            if (y1 > y2 || (y1 == y2 && x1 > x2)) {
+                                int tx = x1, ty = y1;
+                                x1 = x2; y1 = y2;
+                                x2 = tx; y2 = ty;
+                            }
+                            getTextSelectionCursorController().updateMouseSelection(x1, y1, x2, y2);
+                            mClient.copyModeChanged(true);
+                        }
+                        return true;
+
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        boolean dragged = mMouseSelectionDragged;
+                        mMouseSelecting = false;
+                        mMouseSelectionDragged = false;
+                        if (mMouseClickCount >= 3) mMouseClickCount = 0;
+                        if (dragged && action == MotionEvent.ACTION_UP) {
+                            getTextSelectionCursorController().finishMouseSelection();
+                        } else if (!dragged && action == MotionEvent.ACTION_UP) {
+                            requestFocus();
+                            mClient.onSingleTapUp(event);
+                        }
+                        return true;
+
+                    default:
+                        return true;
+                }
+            } else if (mEmulator.isMouseTrackingActive() && !shiftHeld && (mMouseTrackingButtonDown || (action == MotionEvent.ACTION_DOWN && primaryOnly))) {
+                switch (action) {
+                    case MotionEvent.ACTION_DOWN:
+                        mMouseTrackingButtonDown = true;
+                        sendMouseEventCode(event, TerminalEmulator.MOUSE_LEFT_BUTTON, true);
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        sendMouseEventCode(event, TerminalEmulator.MOUSE_LEFT_BUTTON_MOVED, true);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        mMouseTrackingButtonDown = false;
+                        sendMouseEventCode(event, TerminalEmulator.MOUSE_LEFT_BUTTON, false);
+                        return true;
+                }
+            }
+        }
 
         if (isSelectingText()) {
             updateFloatingToolbarVisibility(event);
             mGestureRecognizer.onTouchEvent(event);
             return true;
-        } else if (event.isFromSource(InputDevice.SOURCE_MOUSE)) {
-            if (event.isButtonPressed(MotionEvent.BUTTON_SECONDARY)) {
-                if (action == MotionEvent.ACTION_DOWN) showContextMenu();
-                return true;
-            } else if (event.isButtonPressed(MotionEvent.BUTTON_TERTIARY)) {
-                ClipboardManager clipboardManager = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-                ClipData clipData = clipboardManager.getPrimaryClip();
-                if (clipData != null) {
-                    ClipData.Item clipItem = clipData.getItemAt(0);
-                    if (clipItem != null) {
-                        CharSequence text = clipItem.coerceToText(getContext());
-                        if (!TextUtils.isEmpty(text)) mEmulator.paste(text.toString());
-                    }
-                }
-            } else if (mEmulator.isMouseTrackingActive()) { // BUTTON_PRIMARY.
-                switch (event.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                    case MotionEvent.ACTION_UP:
-                        sendMouseEventCode(event, TerminalEmulator.MOUSE_LEFT_BUTTON, event.getAction() == MotionEvent.ACTION_DOWN);
-                        break;
-                    case MotionEvent.ACTION_MOVE:
-                        sendMouseEventCode(event, TerminalEmulator.MOUSE_LEFT_BUTTON_MOVED, true);
-                        break;
-                }
-            }
         }
 
         mGestureRecognizer.onTouchEvent(event);
@@ -650,7 +796,7 @@ public final class TerminalView extends View {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
             cancelRequestAutoFill();
             if (isSelectingText()) {
-                stopTextSelectionMode();
+                stopTextSelectionMode(true);
                 return true;
             } else if (mClient.shouldBackButtonBeMappedToEscape()) {
                 // Intercept back button to treat it as escape:
@@ -1382,8 +1528,8 @@ public final class TerminalView extends View {
         getTextSelectionCursorController().show(event);
     }
 
-    private boolean hideTextSelectionCursors() {
-        return getTextSelectionCursorController().hide();
+    private boolean hideTextSelectionCursors(boolean force) {
+        return getTextSelectionCursorController().hide(force);
     }
 
     private void renderTextSelection() {
@@ -1438,7 +1584,12 @@ public final class TerminalView extends View {
     }
 
     public void stopTextSelectionMode() {
-        if (hideTextSelectionCursors()) {
+        stopTextSelectionMode(false);
+    }
+
+    /** Stop text selection mode, optionally forcing immediate dismissal. */
+    public void stopTextSelectionMode(boolean force) {
+        if (hideTextSelectionCursors(force)) {
             mClient.copyModeChanged(isSelectingText());
             invalidate();
         }

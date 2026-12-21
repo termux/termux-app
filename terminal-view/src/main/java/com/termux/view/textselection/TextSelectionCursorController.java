@@ -24,6 +24,7 @@ public class TextSelectionCursorController implements CursorController {
     private final TextSelectionHandleView mStartHandle, mEndHandle;
     private String mStoredSelectedText;
     private boolean mIsSelectingText = false;
+    private boolean mIsMouseSelection = false;
     private long mShowStartTime = System.currentTimeMillis();
 
     private final int mHandleHeight;
@@ -44,6 +45,7 @@ public class TextSelectionCursorController implements CursorController {
 
     @Override
     public void show(MotionEvent event) {
+        mIsMouseSelection = false;
         setInitialTextSelectionPosition(event);
         mStartHandle.positionAtCursor(mSelX1, mSelY1, true);
         mEndHandle.positionAtCursor(mSelX2 + 1, mSelY2, true);
@@ -55,12 +57,17 @@ public class TextSelectionCursorController implements CursorController {
 
     @Override
     public boolean hide() {
+        return hide(false);
+    }
+
+    /** Hide text selection handles and action mode, optionally bypassing the initial 300ms guard. */
+    public boolean hide(boolean force) {
         if (!isActive()) return false;
 
         // prevent hide calls right after a show call, like long pressing the down key
         // 300ms seems long enough that it wouldn't cause hide problems if action button
         // is quickly clicked after the show, otherwise decrease it
-        if (System.currentTimeMillis() - mShowStartTime < 300) {
+        if (!force && System.currentTimeMillis() - mShowStartTime < 300) {
             return false;
         }
 
@@ -70,10 +77,12 @@ public class TextSelectionCursorController implements CursorController {
         if (mActionMode != null) {
             // This will hide the TextSelectionCursorController
             mActionMode.finish();
+            mActionMode = null;
         }
 
         mSelX1 = mSelY1 = mSelX2 = mSelY2 = -1;
         mIsSelectingText = false;
+        mIsMouseSelection = false;
 
         return true;
     }
@@ -82,8 +91,10 @@ public class TextSelectionCursorController implements CursorController {
     public void render() {
         if (!isActive()) return;
 
-        mStartHandle.positionAtCursor(mSelX1, mSelY1, false);
-        mEndHandle.positionAtCursor(mSelX2 + 1, mSelY2, false);
+        if (!mIsMouseSelection) {
+            mStartHandle.positionAtCursor(mSelX1, mSelY1, false);
+            mEndHandle.positionAtCursor(mSelX2 + 1, mSelY2, false);
+        }
 
         if (mActionMode != null) {
             mActionMode.invalidate();
@@ -136,10 +147,10 @@ public class TextSelectionCursorController implements CursorController {
                     case ACTION_COPY:
                         String selectedText = getSelectedText();
                         terminalView.mTermSession.onCopyTextToClipboard(selectedText);
-                        terminalView.stopTextSelectionMode();
+                        terminalView.stopTextSelectionMode(true);
                         break;
                     case ACTION_PASTE:
-                        terminalView.stopTextSelectionMode();
+                        terminalView.stopTextSelectionMode(true);
                         terminalView.mTermSession.onPasteTextFromClipboard();
                         break;
                     case ACTION_MORE:
@@ -149,7 +160,7 @@ public class TextSelectionCursorController implements CursorController {
                         mStoredSelectedText = getSelectedText();
                         // The text selection needs to be stopped before showing context menu,
                         // otherwise handles will show above popup
-                        terminalView.stopTextSelectionMode();
+                        terminalView.stopTextSelectionMode(true);
                         terminalView.showContextMenu();
                         break;
                 }
@@ -204,9 +215,12 @@ public class TextSelectionCursorController implements CursorController {
                 }
 
                 int terminalBottom = terminalView.getBottom();
-                int top = y1 + mHandleHeight;
-                int bottom = y2 + mHandleHeight;
+                int handleOffset = mIsMouseSelection ? 0 : mHandleHeight;
+                int top = y1 + handleOffset;
+                int bottom = y2 + handleOffset;
+                if (top < 0) top = 0;
                 if (top > terminalBottom) top = terminalBottom;
+                if (bottom < top) bottom = top;
                 if (bottom > terminalBottom) bottom = terminalBottom;
 
                 outRect.set(x1, top, x2, bottom);
@@ -402,6 +416,102 @@ public class TextSelectionCursorController implements CursorController {
      */
     public boolean isSelectionEndDragged() {
         return mEndHandle.isDragging();
+    }
+
+    /** Update selection bounds during pointer click-and-drag without showing touch handles. */
+    public void updateMouseSelection(int x1, int y1, int x2, int y2) {
+        if (terminalView.mEmulator == null) return;
+        if (mActionMode != null) {
+            mActionMode.finish();
+            mActionMode = null;
+        }
+        mStartHandle.hide();
+        mEndHandle.hide();
+
+        TerminalBuffer screen = terminalView.mEmulator.getScreen();
+        int maxCol = Math.max(0, terminalView.mEmulator.mColumns - 1);
+        int minRow = -screen.getActiveTranscriptRows();
+        int maxRow = terminalView.mEmulator.mRows - 1;
+
+        if (x1 < 0) x1 = 0;
+        if (x1 > maxCol) x1 = maxCol;
+        if (x2 < 0) x2 = 0;
+        if (x2 > maxCol) x2 = maxCol;
+        if (y1 < minRow) y1 = minRow;
+        if (y1 > maxRow) y1 = maxRow;
+        if (y2 < minRow) y2 = minRow;
+        if (y2 > maxRow) y2 = maxRow;
+
+        if (y1 > y2 || (y1 == y2 && x1 > x2)) {
+            int tx = x1, ty = y1;
+            x1 = x2; y1 = y2;
+            x2 = tx; y2 = ty;
+        }
+
+        x1 = getValidCurX(screen, y1, x1);
+        x2 = getValidCurX(screen, y2, x2);
+        if (x1 > maxCol) x1 = maxCol;
+        if (x2 > maxCol) x2 = maxCol;
+        if (y1 == y2 && x1 > x2) {
+            x2 = x1;
+        }
+
+        mSelX1 = x1;
+        mSelY1 = y1;
+        mSelX2 = x2;
+        mSelY2 = y2;
+        mIsSelectingText = true;
+        mIsMouseSelection = true;
+        mShowStartTime = System.currentTimeMillis();
+        terminalView.invalidate();
+    }
+
+    /** Select the word under the pointer event without showing touch handles. */
+    public void selectWordAt(MotionEvent event) {
+        if (terminalView.mEmulator == null) return;
+        if (mActionMode != null) {
+            mActionMode.finish();
+            mActionMode = null;
+        }
+        mStartHandle.hide();
+        mEndHandle.hide();
+
+        int[] colRow = terminalView.getClampedColumnAndRow(event);
+        mSelX1 = mSelX2 = colRow[0];
+        mSelY1 = mSelY2 = colRow[1];
+
+        TerminalBuffer screen = terminalView.mEmulator.getScreen();
+        if (!" ".equals(screen.getSelectedText(mSelX1, mSelY1, mSelX1, mSelY1))) {
+            while (mSelX1 > 0 && !"".equals(screen.getSelectedText(mSelX1 - 1, mSelY1, mSelX1 - 1, mSelY1))) {
+                mSelX1--;
+            }
+            while (mSelX2 < terminalView.mEmulator.mColumns - 1 && !"".equals(screen.getSelectedText(mSelX2 + 1, mSelY1, mSelX2 + 1, mSelY1))) {
+                mSelX2++;
+            }
+        }
+
+        mIsSelectingText = true;
+        mIsMouseSelection = true;
+        mShowStartTime = System.currentTimeMillis();
+        terminalView.invalidate();
+    }
+
+    /** Select an entire terminal row without showing touch handles. */
+    public void selectLineAt(int row) {
+        if (terminalView.mEmulator == null) return;
+        updateMouseSelection(0, row, Math.max(0, terminalView.mEmulator.mColumns - 1), row);
+    }
+
+    /** Show the selection action toolbar after pointer selection finishes. */
+    public void finishMouseSelection() {
+        if (!mIsSelectingText) return;
+        mShowStartTime = System.currentTimeMillis();
+        if (mActionMode != null) {
+            mActionMode.finish();
+            mActionMode = null;
+        }
+        setActionModeCallBacks();
+        terminalView.invalidate();
     }
 
 }
