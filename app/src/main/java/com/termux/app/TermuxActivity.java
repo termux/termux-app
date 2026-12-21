@@ -353,8 +353,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         if (mIsInvalidState) return;
 
         if (mTermuxService != null) {
-            // Do not leave service and session clients with references to activity.
-            mTermuxService.unsetTermuxTerminalSessionClient();
+            // Do not leave service and session clients with references to activity, but only unset if
+            // the service is still using this activity's client. A new activity instance may have
+            // already bound and set its own client before the old activity's onDestroy() runs.
+            if (mTermuxService.getTermuxTerminalSessionClient() == mTermuxTerminalSessionActivityClient)
+                mTermuxService.unsetTermuxTerminalSessionClient();
             mTermuxService = null;
         }
 
