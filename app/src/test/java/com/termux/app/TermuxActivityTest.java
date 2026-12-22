@@ -29,4 +29,21 @@ public class TermuxActivityTest {
             "https://example.com/#bar", "https://example.com/foo#bar");
     }
 
+    @Test
+    public void testExtractUrlsTrailingPunctuation() {
+        assertUrlsAre("(https://example.com/foo)", "https://example.com/foo");
+        assertUrlsAre("[foo](https://example.com/foo).", "https://example.com/foo");
+        assertUrlsAre("see https://example.com/foo, or https://example.com/bar.",
+            "https://example.com/foo", "https://example.com/bar");
+        assertUrlsAre("(https://example.com/#foo)", "https://example.com/#foo");
+
+        // Balanced parentheses are part of the url.
+        assertUrlsAre("https://example.com/foo_(bar)", "https://example.com/foo_(bar)");
+        assertUrlsAre("(https://example.com/foo_(bar))", "https://example.com/foo_(bar)");
+
+        // Other trailing characters are kept.
+        assertUrlsAre("https://example.com/foo/ https://example.com/?a=b&c=",
+            "https://example.com/foo/", "https://example.com/?a=b&c=");
+    }
+
 }

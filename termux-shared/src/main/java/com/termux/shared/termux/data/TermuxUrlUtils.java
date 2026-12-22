@@ -94,11 +94,37 @@ public class TermuxUrlUtils {
         while (matcher.find()) {
             int matchStart = matcher.start(1);
             int matchEnd = matcher.end();
-            String url = text.substring(matchStart, matchEnd);
+            String url = trimTrailingPunctuation(text.substring(matchStart, matchEnd));
             urlSet.add(url);
         }
 
         return urlSet;
+    }
+
+    /**
+     * Remove trailing characters that are valid in a url, but are most likely part of the text
+     * surrounding it, like in `(https://example.com/foo).`.
+     *
+     * A closing parenthesis is only removed if it has no matching opening parenthesis in the url, so
+     * that urls like `https://en.wikipedia.org/wiki/Foo_(bar)` are kept as is.
+     */
+    private static String trimTrailingPunctuation(String url) {
+        int unmatchedClosing = 0;
+        for (int i = 0; i < url.length(); i++) {
+            char c = url.charAt(i);
+            if (c == '(') unmatchedClosing--;
+            else if (c == ')') unmatchedClosing++;
+        }
+
+        int end = url.length();
+        while (end > 0) {
+            char c = url.charAt(end - 1);
+            if (c == ')' && unmatchedClosing > 0) unmatchedClosing--;
+            else if (".,;:!?".indexOf(c) == -1) break;
+            end--;
+        }
+
+        return url.substring(0, end);
     }
 
 }
