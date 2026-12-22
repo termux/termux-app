@@ -1049,7 +1049,9 @@ public final class TerminalView extends View {
     }
 
     public int getCursorY(float y) {
-        return (int) (((y - 40) / mRenderer.mFontLineSpacing) + mTopRow);
+        // Floor the row within the view before adding mTopRow. Casting the sum to int truncates
+        // towards zero, so for negative (scrollback) rows it would select the row below.
+        return (int) Math.floor((y - 40) / mRenderer.mFontLineSpacing) + mTopRow;
     }
 
     public int getPointX(int cx) {
