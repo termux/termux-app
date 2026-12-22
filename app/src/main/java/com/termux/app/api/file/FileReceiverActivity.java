@@ -4,7 +4,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.ParcelFileDescriptor;
 import android.provider.OpenableColumns;
+import android.system.Os;
 import android.util.Patterns;
 
 import androidx.annotation.NonNull;
@@ -113,6 +115,8 @@ public class FileReceiverActivity extends AppCompatActivity {
                 }
 
                 File file = new File(path);
+                if (editOriginalFile(file)) return;
+
                 try {
                     FileInputStream in = new FileInputStream(file);
                     promptNameAndSave(in, file.getName());
@@ -137,6 +141,8 @@ public class FileReceiverActivity extends AppCompatActivity {
     void handleContentUri(@NonNull final Uri uri, String subjectFromIntent) {
         try {
             Logger.logVerbose(LOG_TAG, "uri: \"" + uri + "\", path: \"" + uri.getPath() + "\", fragment: \"" + uri.getFragment() + "\"");
+
+            if (editOriginalFile(getContentUriFile(uri))) return;
 
             String attachmentFileName = null;
 
@@ -165,24 +171,7 @@ public class FileReceiverActivity extends AppCompatActivity {
                 File outFile = saveStreamWithName(in, text);
                 if (outFile == null) return;
 
-                final File editorProgramFile = new File(EDITOR_PROGRAM);
-                if (!editorProgramFile.isFile()) {
-                    showErrorDialogAndQuit("The following file does not exist:\n$HOME/bin/termux-file-editor\n\n"
-                        + "Create this file as a script or a symlink - it will be called with the received file as only argument.");
-                    return;
-                }
-
-                // Do this for the user if necessary:
-                //noinspection ResultOfMethodCallIgnored
-                editorProgramFile.setExecutable(true);
-
-                final Uri scriptUri = UriUtils.getFileUri(EDITOR_PROGRAM);
-
-                Intent executeIntent = new Intent(TERMUX_SERVICE.ACTION_SERVICE_EXECUTE, scriptUri);
-                executeIntent.setClass(FileReceiverActivity.this, TermuxService.class);
-                executeIntent.putExtra(TERMUX_SERVICE.EXTRA_ARGUMENTS, new String[]{outFile.getAbsolutePath()});
-                startService(executeIntent);
-                finish();
+                openFileInEditorAndFinish(outFile);
             },
             R.string.action_file_received_open_directory, text -> {
                 if (saveStreamWithName(in, text) == null) return;
@@ -196,6 +185,47 @@ public class FileReceiverActivity extends AppCompatActivity {
             android.R.string.cancel, text -> finish(), dialog -> {
                 if (mFinishOnDismissNameDialog) finish();
             });
+    }
+
+    /** Get the {@link File} a content {@link Uri} refers to, otherwise {@code null}. */
+    File getContentUriFile(@NonNull final Uri uri) {
+        try (ParcelFileDescriptor fd = getContentResolver().openFileDescriptor(uri, "r")) {
+            return new File(Os.readlink("/proc/self/fd/" + fd.getFd())
+                .replaceFirst("^/mnt/user/\\d+/", "/storage/")
+                .replaceFirst("^/data/media/", "/storage/emulated/"));
+        } catch (Exception e) {
+            Logger.logStackTraceWithMessage(LOG_TAG, "getContentUriFile(uri=" + uri + ") failed", e);
+            return null;
+        }
+    }
+
+    boolean editOriginalFile(final File file) {
+        if (file == null || !file.isFile() || !file.canWrite() || !new File(EDITOR_PROGRAM).isFile())
+            return false;
+
+        openFileInEditorAndFinish(file);
+        return true;
+    }
+
+    void openFileInEditorAndFinish(final File file) {
+        final File editorProgramFile = new File(EDITOR_PROGRAM);
+        if (!editorProgramFile.isFile()) {
+            showErrorDialogAndQuit("The following file does not exist:\n$HOME/bin/termux-file-editor\n\n"
+                + "Create this file as a script or a symlink - it will be called with the received file as only argument.");
+            return;
+        }
+
+        // Do this for the user if necessary:
+        //noinspection ResultOfMethodCallIgnored
+        editorProgramFile.setExecutable(true);
+
+        final Uri scriptUri = UriUtils.getFileUri(EDITOR_PROGRAM);
+
+        Intent executeIntent = new Intent(TERMUX_SERVICE.ACTION_SERVICE_EXECUTE, scriptUri);
+        executeIntent.setClass(FileReceiverActivity.this, TermuxService.class);
+        executeIntent.putExtra(TERMUX_SERVICE.EXTRA_ARGUMENTS, new String[]{file.getAbsolutePath()});
+        startService(executeIntent);
+        finish();
     }
 
     public File saveStreamWithName(InputStream in, String attachmentFileName) {
