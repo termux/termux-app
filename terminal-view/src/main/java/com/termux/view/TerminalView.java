@@ -378,9 +378,27 @@ public final class TerminalView extends View {
                 return super.deleteSurroundingText(leftLength, rightLength);
             }
 
+            private boolean containsLineBreak(CharSequence text) {
+                final int length = text.length();
+                for (int i = 0; i < length; i++) {
+                    char c = text.charAt(i);
+                    if (c == '\n' || c == '\r') return true;
+                }
+                return false;
+            }
+
             void sendTextToTerminal(CharSequence text) {
                 stopTextSelectionMode();
                 final int textLengthInChars = text.length();
+                // Keyboard clipboard managers (e.g. Gboard) commit multi-line pastes via commitText()
+                // rather than calling TerminalEmulator.paste(). Route multi-line committed text through
+                // paste() so bracketed paste mode (DECSET 2004) is honored instead of sending each
+                // line break as an Enter keypress. Single-char "\n"/"\r" is left untouched for keyboards
+                // that send Enter via commitText().
+                if (mEmulator != null && textLengthInChars > 1 && containsLineBreak(text)) {
+                    mEmulator.paste(text.toString());
+                    return;
+                }
                 for (int i = 0; i < textLengthInChars; i++) {
                     char firstChar = text.charAt(i);
                     int codePoint;
