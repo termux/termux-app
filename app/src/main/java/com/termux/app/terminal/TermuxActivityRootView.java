@@ -3,6 +3,7 @@ package com.termux.app.terminal;
 import android.content.Context;
 import android.graphics.Rect;
 import android.inputmethodservice.InputMethodService;
+import android.os.Build;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
@@ -151,6 +152,8 @@ public class TermuxActivityRootView extends LinearLayout implements ViewTreeObse
             return;
 
         Rect windowAvailableRect = windowAndViewRects[0];
+        // An empty frame during an IME switch cannot be used to calculate the keyboard overlap.
+        if (windowAvailableRect.isEmpty()) return;
         Rect bottomSpaceViewRect = windowAndViewRects[1];
 
         // If the bottomSpaceViewRect is inside the windowAvailableRect, then it must be completely visible
@@ -290,7 +293,19 @@ public class TermuxActivityRootView extends LinearLayout implements ViewTreeObse
     public static class WindowInsetsListener implements View.OnApplyWindowInsetsListener {
         @Override
         public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
-            mStatusBarHeight =  WindowInsetsCompat.toWindowInsetsCompat(insets).getInsets(WindowInsetsCompat.Type.statusBars()).top;
+            WindowInsetsCompat compatInsets = WindowInsetsCompat.toWindowInsetsCompat(insets);
+            mStatusBarHeight = compatInsets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
+
+            // While switching keyboards Android can briefly report an IME filling the window
+            // below the status bar. Applying that padding would give TerminalView zero height
+            // and clear its focus. Keep the previous padding until the next insets dispatch.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && v.hasFocus()) {
+                int imeHeight = compatInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+                if (imeHeight > 0 && insets.getSystemWindowInsetBottom() == imeHeight &&
+                    imeHeight + insets.getSystemWindowInsetTop() == v.getRootView().getHeight())
+                    return insets.consumeSystemWindowInsets();
+            }
+
             // Let view window handle insets however it wants
             return v.onApplyWindowInsets(insets);
         }
