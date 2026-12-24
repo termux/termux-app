@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#06070a" />
+  <title>Gemini CLIM</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Ambient Background Layers -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-glow-bottom"></div>
+    <div class="ambient-glow-center"></div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app" class="app-shell">
+    <!-- Top Floating Bar -->
+    <header class="top-bar">
+      <button id="menuBtn" class="icon-circle-btn" type="button" aria-label="Menu and settings" title="Menu & Settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="15" y2="12"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
+        </svg>
+      </button>
+
+      <div id="topContextPill" class="top-context-pill hidden" aria-live="polite">
+        <span class="status-dot online" id="topStatusDot"></span>
+        <span id="topContextText">Gemini CLIM</span>
+      </div>
+
+      <button id="newChatBtn" class="icon-circle-btn hidden" type="button" aria-label="New conversation" title="New Chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14"></path>
+          <path d="M5 12h14"></path>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main id="mainStage" class="main-stage">
+      <!-- Empty-State Hero (Reference Inspired) -->
+      <section id="heroView" class="hero-view" aria-label="Welcome">
+        <div class="hero-brand-wrap">
+          <div class="hero-logo-halo" aria-hidden="true"></div>
+          <svg class="hero-logo" width="68" height="68" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="climGradMain" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="38%" stop-color="#60a5fa" />
+                <stop offset="70%" stop-color="#8b7bff" />
+                <stop offset="100%" stop-color="#d946ef" />
+              </linearGradient>
+              <radialGradient id="climGradCore" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72" />
+                <stop offset="55%" stop-color="#a5b4fc" stop-opacity="0.18" />
+                <stop offset="100%" stop-color="#60a5fa" stop-opacity="0" />
+              </radialGradient>
+              <filter id="climSoftGlow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3.2" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <!-- Gemini 4-point star -->
+            <path
+              d="M32 6C34.1 20.4 43.6 29.9 58 32C43.6 34.1 34.1 43.6 32 58C29.9 43.6 20.4 34.1 6 32C20.4 29.9 29.9 20.4 32 6Z"
+              fill="url(#climGradMain)"
+              filter="url(#climSoftGlow)"
+            />
+            <path
+              d="M32 16C33.3 24.8 39.2 30.7 48 32C39.2 33.3 33.3 39.2 32 48C30.7 39.2 24.8 33.3 16 32C24.8 30.7 30.7 24.8 32 16Z"
+              fill="url(#climGradCore)"
+            />
+          </svg>
+        </div>
+
+        <h1 id="greetingTitle" class="hero-title">Evening</h1>
+        <p class="hero-subtitle">What should we work on?</p>
+      </section>
+
+      <!-- Active Chat Messages -->
+      <section id="chatView" class="chat-view hidden" aria-label="Conversation" aria-live="polite">
+        <div id="messagesList" class="messages-list"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Floating Composer Dock -->
+    <footer class="composer-dock">
+      <!-- Quick Selector Pills (Above Input) -->
+      <div class="selector-row">
+        <button id="folderPillBtn" class="selector-pill" type="button" aria-label="Select working folder">
+          <svg class="pill-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span id="folderPillLabel" class="pill-label">/sdcard</span>
+          <svg class="pill-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+
+        <button id="statsPillBtn" class="selector-pill" type="button" aria-label="Session stats and status">
+          <span id="statsPillDot" class="status-dot online"></span>
+          <span id="statsPillLabel" class="pill-label">Stats · 0 msgs</span>
+          <svg class="pill-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Quick Commands Popover (opens from + button) -->
+      <div id="quickMenu" class="quick-menu hidden" role="menu">
+        <button class="quick-menu-item" type="button" data-action="stats" role="menuitem">
+          <span class="qm-badge">/stats</span>
+          <span>Check session usage</span>
+        </button>
+        <button class="quick-menu-item" type="button" data-action="ls" role="menuitem">
+          <span class="qm-badge">files</span>
+          <span>Inspect current folder</span>
+        </button>
+        <button class="quick-menu-item" type="button" data-action="diff" role="menuitem">
+          <span class="qm-badge">diff</span>
+          <span>Sample code edit & approval</span>
+        </button>
+        <button class="quick-menu-item" type="button" data-action="clear" role="menuitem">
+          <span class="qm-badge">/clear</span>
+          <span>Reset conversation</span>
+        </button>
+      </div>
+
+      <!-- Rounded Translucent Input Card -->
+      <div class="input-card">
+        <textarea
+          id="promptInput"
+          class="prompt-input"
+          rows="1"
+          placeholder="Describe a task or ask a question"
+          autocomplete="off"
+          autocorrect="on"
+          spellcheck="false"
+        ></textarea>
+
+        <div class="input-toolbar">
+          <div class="toolbar-left">
+            <button id="plusBtn" class="toolbar-icon-btn" type="button" aria-label="Quick commands" title="Quick Commands">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+
+            <button id="modelPillBtn" class="model-pill" type="button" aria-label="Switch Gemini model">
+              <svg class="gemini-spark" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="sparkGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#38bdf8" />
+                    <stop offset="50%" stop-color="#818cf8" />
+                    <stop offset="100%" stop-color="#c084fc" />
+                  </linearGradient>
+                </defs>
+                <path d="M12 2C12.8 7.4 16.6 11.2 22 12C16.6 12.8 12.8 16.6 12 22C11.2 16.6 7.4 12.8 2 12C7.4 11.2 11.2 7.4 12 2Z" fill="url(#sparkGrad)" />
+              </svg>
+              <span id="modelNamePrimary" class="model-primary">Gemini 2.5</span>
+              <span id="modelNameTier" class="model-tier">Pro</span>
+            </button>
+
+            <button id="shieldBtn" class="toolbar-icon-btn" type="button" aria-label="Toggle file edit approval mode" title="Ask before edits">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="toolbar-right">
+            <button id="sendBtn" class="send-btn" type="button" aria-label="Send message" disabled>
+              <svg class="send-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="19" x2="12" y2="5"></line>
+                <polyline points="5 12 12 5 19 12"></polyline>
+              </svg>
+              <span class="send-spinner hidden" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Left Navigation Sidebar Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="navDrawer" class="nav-drawer" aria-label="Navigation sidebar" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-brand">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="drawerSparkGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="50%" stop-color="#818cf8" />
+              <stop offset="100%" stop-color="#d946ef" />
+            </linearGradient>
+          </defs>
+          <path d="M12 2C12.8 7.4 16.6 11.2 22 12C16.6 12.8 12.8 16.6 12 22C11.2 16.6 7.4 12.8 2 12C7.4 11.2 11.2 7.4 12 2Z" fill="url(#drawerSparkGrad)" />
+        </svg>
+        <span class="drawer-brand-name">Gemini CLIM</span>
+      </div>
+      <div class="drawer-header-actions">
+        <button id="drawerSearchToggleBtn" class="drawer-icon-btn" type="button" aria-label="Search chats" title="Search chats">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <button id="drawerCloseBtn" class="drawer-icon-btn" type="button" aria-label="Close sidebar" title="Close sidebar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+            <line x1="9" y1="4" x2="9" y2="20"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Search Bar -->
+    <div id="drawerSearchWrap" class="drawer-search-wrap hidden">
+      <input id="drawerSearchInput" class="drawer-search-input" type="search" placeholder="Search conversations..." autocomplete="off" />
+    </div>
+
+    <!-- Primary New Chat Pill -->
+    <button id="drawerNewChatBtn" class="drawer-new-chat-btn" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 20h9"></path>
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+      </svg>
+      <span>New chat</span>
+    </button>
+
+    <!-- Utility Navigation Links -->
+    <nav class="drawer-nav" aria-label="Tools">
+      <button id="drawerWorkspacesBtn" class="drawer-nav-item" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span>Workspaces</span>
+      </button>
+
+      <button id="drawerTerminalBtn" class="drawer-nav-item" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 17 10 11 4 5"></polyline>
+          <line x1="12" y1="19" x2="20" y2="19"></line>
+        </svg>
+        <span>Terminal</span>
+      </button>
+
+      <button id="drawerStatsBtn" class="drawer-nav-item" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span>Stats</span>
+      </button>
+
+      <button id="drawerSettingsBtn" class="drawer-nav-item" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+
+    <!-- Chat History Section (All) -->
+    <div class="drawer-history-section">
+      <div class="drawer-section-header">
+        <span id="drawerHistoryTitle" class="drawer-section-title">All</span>
+        <button id="drawerFilterBtn" class="drawer-icon-btn small" type="button" aria-label="Filter pinned chats" title="Show pinned only">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+        </button>
+      </div>
+      <div id="drawerHistoryList" class="drawer-history-list"></div>
+    </div>
+  </aside>
+
+  <!-- Sheet Backdrop -->
+  <div id="sheetBackdrop" class="sheet-backdrop hidden" aria-hidden="true"></div>
+
+  <!-- Bottom Sheet: Folder Picker (/api/files) -->
+  <div id="folderSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="folderSheetTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="folderSheetTitle" class="sheet-title">Working Folder</h2>
+        <p id="folderCurrentPath" class="sheet-path">/sdcard</p>
+      </div>
+      <button class="sheet-close-btn" type="button" data-close-sheet aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="folder-nav-bar">
+      <button id="folderUpBtn" class="folder-up-btn" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+        <span>Up</span>
+      </button>
+      <button id="folderRefreshBtn" class="folder-up-btn" type="button" title="Refresh">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div id="folderList" class="sheet-list folder-list"></div>
+
+    <div class="sheet-footer">
+      <button id="selectFolderConfirmBtn" class="primary-sheet-btn" type="button">Use This Folder</button>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Model Switcher (/api/models & /api/model) -->
+  <div id="modelSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="modelSheetTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="modelSheetTitle" class="sheet-title">Select Model</h2>
+        <p class="sheet-subtitle">Switch active Gemini CLI engine</p>
+      </div>
+      <button class="sheet-close-btn" type="button" data-close-sheet aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div id="modelList" class="sheet-list"></div>
+  </div>
+
+  <!-- Bottom Sheet: Session Stats (/api/stats) -->
+  <div id="statsSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="statsSheetTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="statsSheetTitle" class="sheet-title">Session Stats</h2>
+        <p class="sheet-subtitle">Live bridge telemetry</p>
+      </div>
+      <button class="sheet-close-btn" type="button" data-close-sheet aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">Bridge Status</span>
+        <span id="statStatusVal" class="stat-value status-ok">Online</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Messages Sent</span>
+        <span id="statMsgsVal" class="stat-value">0</span>
+      </div>
+      <div class="stat-card stat-card-wide">
+        <span class="stat-label">Active Model</span>
+        <span id="statModelVal" class="stat-value mono">gemini-2.5-pro</span>
+      </div>
+      <div class="stat-card stat-card-wide">
+        <span class="stat-label">Working Directory</span>
+        <span id="statCwdVal" class="stat-value mono">/sdcard</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Menu & Settings -->
+  <div id="settingsSheet" class="bottom-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="settingsSheetTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="settingsSheetTitle" class="sheet-title">Gemini CLIM</h2>
+        <p id="modeBadgeText" class="sheet-subtitle">Mock Preview Mode</p>
+      </div>
+      <button class="sheet-close-btn" type="button" data-close-sheet aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="settings-body">
+      <div class="setting-field">
+        <label for="displayNameInput" class="setting-label">Display Name (Greeting)</label>
+        <input id="displayNameInput" class="setting-input" type="text" placeholder="Optional (e.g. Emin)" maxlength="24" />
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-row-title">Fallback Terminal</div>
+          <div class="setting-row-desc">Show raw bridge logs & debug console</div>
+        </div>
+        <label class="toggle-switch">
+          <input id="terminalToggle" type="checkbox" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <div class="setting-actions">
+        <button id="settingsNewChatBtn" class="secondary-sheet-btn" type="button">New Conversation</button>
+        <button id="settingsClearHistoryBtn" class="danger-sheet-btn" type="button">Clear All History</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fallback Terminal Drawer (Hidden by default) -->
+  <div id="terminalOverlay" class="terminal-overlay hidden" aria-label="Fallback terminal console">
+    <div class="terminal-header">
+      <div class="terminal-title">
+        <span class="status-dot online"></span>
+        <span>termux · bridge.js (127.0.0.1:3000)</span>
+      </div>
+      <button id="closeTerminalBtn" class="terminal-close-btn" type="button">Hide</button>
+    </div>
+    <pre id="terminalLog" class="terminal-log"></pre>
+  </div>
+
+  <!-- Subtle Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
