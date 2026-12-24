@@ -214,6 +214,15 @@ public class CursorAndScreenTest extends TerminalTestCase {
 				"              -");
 	}
 
+	public void testBackspaceLeftOfLeftMargin() {
+		// Setting margins moves the cursor to the first column, which is to the left of the left margin here.
+		// Backspace should not move the cursor past the first column:
+		withTerminalSized(6, 2).enterString("\033[?69h\033[3;6s\b").assertCursorAt(0, 0);
+		enterString("hi").assertLinesAre("hi    ", "      ").assertCursorAt(0, 2);
+		// Setting a tab stop (HTS) uses the cursor column as an index:
+		withTerminalSized(6, 2).enterString("\033[?69h\033[3;6s\b\033H").assertCursorAt(0, 0);
+	}
+
 	public void testBackspaceAcrossWrappedLines() {
 		// Backspace should not go to previous line if not auto-wrapped:
 		withTerminalSized(3, 3).enterString("hi\r\n\b\byou").assertLinesAre("hi ", "you", "   ");
