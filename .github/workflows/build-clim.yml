@@ -1,0 +1,35 @@
+name: Build Gemini CLIM APK
+
+on:
+  push:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Kodu endir
+        uses: actions/checkout@v4
+
+      - name: Java 17 qur
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Gradle icazəsi ver
+        run: chmod +x gradlew
+
+      - name: Gemini CLIM APK yığ (arm64-v8a)
+        env:
+          TERMUX_PACKAGE_VARIANT: apt-android-7
+        run: ./gradlew assembleDebug -PTERMUX_SPLIT_APKS_FOR_DEBUG_BUILDS=1
+
+      - name: APK faylını yüklə (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gemini-CLIM-APK
+          path: app/build/outputs/apk/debug/*arm64-v8a*.apk
+          if-no-files-found: error
