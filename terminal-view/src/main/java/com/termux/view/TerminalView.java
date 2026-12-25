@@ -59,6 +59,13 @@ public final class TerminalView extends View {
 
     private TextSelectionCursorController mTextSelectionCursorController;
 
+    /** Raw down position of the current gesture, to tell touch jitter from a real drag. */
+    private float mToolbarTouchDownRawX, mToolbarTouchDownRawY;
+    /** Whether the current gesture has moved past touch slop. */
+    private boolean mToolbarTouchMoved;
+    /** Whether the current gesture is the long press that started text selection. */
+    private boolean mInSelectionStartGesture;
+
     private Handler mTerminalCursorBlinkerHandler;
     private TerminalCursorBlinkerRunnable mTerminalCursorBlinkerRunnable;
     private int mTerminalCursorBlinkerRate;
@@ -253,6 +260,7 @@ public final class TerminalView extends View {
                 if (!isSelectingText()) {
                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     startTextSelectionMode(event);
+                    mInSelectionStartGesture = isSelectingText();
                 }
             }
         });
@@ -1507,11 +1515,27 @@ public final class TerminalView extends View {
     public void updateFloatingToolbarVisibility(MotionEvent event) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && getTextSelectionActionMode() != null) {
             switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    mToolbarTouchDownRawX = event.getRawX();
+                    mToolbarTouchDownRawY = event.getRawY();
+                    mToolbarTouchMoved = false;
+                    break;
                 case MotionEvent.ACTION_MOVE:
-                    hideFloatingToolbar();
+                    // On Android 17 QPR2, hiding the toolbar and showing it again with unchanged
+                    // content can leave it hidden, so only hide on a real drag, and never during
+                    // the long press that started the selection (moving there does nothing).
+                    if (mInSelectionStartGesture) break;
+                    if (!mToolbarTouchMoved) {
+                        float dx = event.getRawX() - mToolbarTouchDownRawX;
+                        float dy = event.getRawY() - mToolbarTouchDownRawY;
+                        int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                        mToolbarTouchMoved = dx * dx + dy * dy > slop * slop;
+                    }
+                    if (mToolbarTouchMoved) hideFloatingToolbar();
                     break;
                 case MotionEvent.ACTION_UP:  // fall through
                 case MotionEvent.ACTION_CANCEL:
+                    mInSelectionStartGesture = false;
                     showFloatingToolbar();
             }
         }
