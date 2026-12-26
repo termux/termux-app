@@ -136,6 +136,29 @@ public class TerminalTest extends TerminalTestCase {
 		assertEquals("hi", mOutput.getOutputAndClear());
 	}
 
+	public void testFocusReporting() {
+		withTerminalSized(5, 5);
+		mTerminal.reportFocusChange(true);
+		mTerminal.reportFocusChange(false);
+		assertEquals("", mOutput.getOutputAndClear());
+
+		// Enabling the mode does not report the current state, like xterm.
+		assertEnteringStringGivesResponse("\033[?1004h", "");
+		mTerminal.reportFocusChange(false);
+		assertEquals("\033[O", mOutput.getOutputAndClear());
+		mTerminal.reportFocusChange(true);
+		assertEquals("\033[I", mOutput.getOutputAndClear());
+
+		// Disabled by DECRST, RIS and DECSTR.
+		for (String disable : new String[]{"\033[?1004l", "\033c", "\033[!p"}) {
+			enterString("\033[?1004h");
+			enterString(disable);
+			mTerminal.reportFocusChange(false);
+			mTerminal.reportFocusChange(true);
+			assertEquals("", mOutput.getOutputAndClear());
+		}
+	}
+
 	public void testSelectGraphics() {
 		selectGraphicsTestRun(';');
 		selectGraphicsTestRun(':');
