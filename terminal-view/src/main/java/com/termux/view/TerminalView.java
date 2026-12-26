@@ -290,6 +290,9 @@ public final class TerminalView extends View {
     public boolean attachSession(TerminalSession session) {
         if (session == mTermSession) return false;
 
+        // The window keeps focus when switching sessions, so tell the old session that it lost it.
+        if (mEmulator != null && hasWindowFocus()) mEmulator.reportFocusChange(false);
+
         mTermSession = session;
         mEmulator = null;
         mCombiningAccent = 0;
@@ -298,6 +301,8 @@ public final class TerminalView extends View {
         setTopRow(0, false);
 
         updateSize();
+
+        if (mEmulator != null && hasWindowFocus()) mEmulator.reportFocusChange(true);
 
         // Wait with enabling the scrollbar until we have a terminal to get scroll position from.
         setVerticalScrollBarEnabled(true);
@@ -1448,6 +1453,13 @@ public final class TerminalView extends View {
         if (mTextSelectionCursorController != null) {
             mTextSelectionCursorController.decrementYTextSelectionCursors(decrement);
         }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+
+        if (mEmulator != null) mEmulator.reportFocusChange(hasWindowFocus);
     }
 
     @Override

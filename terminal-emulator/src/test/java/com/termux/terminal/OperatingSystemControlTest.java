@@ -143,6 +143,13 @@ public class OperatingSystemControlTest extends TerminalTestCase {
 		enterString("\033]52;c;" + Base64.encodeToString("Hello, world".getBytes(), 0) + "\007");
 	}
 
+	public void testOsc52QueryDoesNotSetClipboard() {
+		withTerminalSized(10, 5);
+		enterString("\033]52;;?\007");
+		enterString("\033]52;c;?\033\\");
+		assertTrue(mOutput.clipboardPuts.isEmpty());
+	}
+
 	public void testOsc52SmallPayloadIsConsumed() {
 		// OSC 52 small payload must be consumed as OSC and must not leak onto the screen.
 		byte[] payload = new byte[6000];

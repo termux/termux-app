@@ -200,7 +200,7 @@ public final class TerminalEmulator {
     private static final int DECSET_BIT_MOUSE_TRACKING_PRESS_RELEASE = 1 << 6;
     /** DECSET 1002 - like 1000, but report moving mouse while pressed. */
     private static final int DECSET_BIT_MOUSE_TRACKING_BUTTON_EVENT = 1 << 7;
-    /** DECSET 1004 - NOT implemented. */
+    /** DECSET 1004 - if to report focus changes, {@link #reportFocusChange(boolean)}. */
     private static final int DECSET_BIT_SEND_FOCUS_EVENTS = 1 << 8;
     /** DECSET 1006 - SGR-like mouse protocol (the modern sane choice). */
     private static final int DECSET_BIT_MOUSE_PROTOCOL_SGR = 1 << 9;
@@ -2852,7 +2852,10 @@ public final class TerminalEmulator {
             case 52: // Manipulate Selection Data. Skip the optional first selection parameter(s).
                 int startIndex = textParameter.indexOf(";") + 1;
                 try {
-                    String clipboardText = new String(Base64.decode(textParameter.substring(startIndex), Base64.DEFAULT), StandardCharsets.UTF_8);
+                    String clipboardData = textParameter.substring(startIndex);
+                    // Querying the clipboard is not supported, and decoding "?" would clear it.
+                    if (clipboardData.equals("?")) break;
+                    String clipboardText = new String(Base64.decode(clipboardData, Base64.DEFAULT), StandardCharsets.UTF_8);
                     mSession.onCopyTextToClipboard(clipboardText);
                 } catch (Exception e) {
                     Logger.logError(mClient, LOG_TAG, "OSC Manipulate selection, invalid string '" + textParameter + "'");
@@ -3551,6 +3554,12 @@ public final class TerminalEmulator {
         if (bracketed) mSession.write("\033[200~");
         mSession.write(text);
         if (bracketed) mSession.write("\033[201~");
+    }
+
+    /** If DECSET 1004 is set, send "\033[I" when focus is gained and "\033[O" when it is lost. */
+    public void reportFocusChange(boolean hasFocus) {
+        if (isDecsetInternalBitSet(DECSET_BIT_SEND_FOCUS_EVENTS))
+            mSession.write(hasFocus ? "\033[I" : "\033[O");
     }
 
     /** http://www.vt100.net/docs/vt510-rm/DECSC */
