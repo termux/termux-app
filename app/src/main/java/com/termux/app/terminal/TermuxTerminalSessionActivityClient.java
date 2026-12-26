@@ -11,10 +11,14 @@ import android.graphics.Typeface;
 import android.media.AudioAttributes;
 import android.media.SoundPool;
 import android.text.TextUtils;
+import android.view.Window;
 import android.widget.ListView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.termux.R;
 import com.termux.shared.interact.ShareUtils;
@@ -514,8 +518,26 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         if (!mActivity.isVisible()) return;
         TerminalSession session = mActivity.getCurrentSession();
         if (session != null && session.getEmulator() != null) {
-            mActivity.getWindow().getDecorView().setBackgroundColor(session.getEmulator().mColors.mCurrentColors[TextStyle.COLOR_INDEX_BACKGROUND]);
+            int background = session.getEmulator().mColors.mCurrentColors[TextStyle.COLOR_INDEX_BACKGROUND];
+            Window window = mActivity.getWindow();
+            window.getDecorView().setBackgroundColor(background);
+
+            Integer statusBarColorProperty = mActivity.getProperties().getStatusBarColor();
+            int statusBarColor = statusBarColorProperty != null ? statusBarColorProperty : background;
+            Integer navigationBarColorProperty = mActivity.getProperties().getNavigationBarColor();
+            int navigationBarColor = navigationBarColorProperty != null ? navigationBarColorProperty : background;
+
+            window.setStatusBarColor(statusBarColor);
+            window.setNavigationBarColor(navigationBarColor);
+
+            WindowInsetsControllerCompat systemBarController = WindowCompat.getInsetsController(window, window.getDecorView());
+            systemBarController.setAppearanceLightStatusBars(isLightColor(statusBarColor));
+            systemBarController.setAppearanceLightNavigationBars(isLightColor(navigationBarColor));
         }
+    }
+
+    static boolean isLightColor(int color) {
+        return ColorUtils.calculateLuminance(color) > 0.5;
     }
 
 }
