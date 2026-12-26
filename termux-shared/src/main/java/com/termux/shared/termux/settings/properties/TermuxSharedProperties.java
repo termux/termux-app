@@ -1,8 +1,10 @@
 package com.termux.shared.termux.settings.properties;
 
 import android.content.Context;
+import android.graphics.Color;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.termux.shared.logger.Logger;
 import com.termux.shared.data.DataUtils;
@@ -284,6 +286,9 @@ public abstract class TermuxSharedProperties {
             case TermuxPropertyConstants.KEY_SHORTCUT_PREVIOUS_SESSION:
             case TermuxPropertyConstants.KEY_SHORTCUT_RENAME_SESSION:
                 return (Integer) getCodePointForSessionShortcuts(key, value);
+            case TermuxPropertyConstants.KEY_NAVIGATION_BAR_COLOR:
+            case TermuxPropertyConstants.KEY_STATUS_BAR_COLOR:
+                return (Integer) getColorInternalPropertyValueFromValue(key, value);
 
             /* String (may be null) */
             case TermuxPropertyConstants.KEY_BACK_KEY_BEHAVIOUR:
@@ -489,6 +494,29 @@ public abstract class TermuxSharedProperties {
     }
 
     /**
+     * Returns the color parsed from the value if it is not {@code null} and is a valid Android color,
+     * otherwise returns {@code null}.
+     *
+     * @param key The key for the color property.
+     * @param value The {@link String} value to convert.
+     * @return Returns the internal value for value or {@code null}.
+     */
+    @Nullable
+    public static Integer getColorInternalPropertyValueFromValue(String key, String value) {
+        if (value == null) return null;
+
+        value = value.trim();
+        if (value.isEmpty()) return null;
+
+        try {
+            return Color.parseColor(value);
+        } catch (IllegalArgumentException e) {
+            Logger.logError(LOG_TAG, "The value \"" + value + "\" for the key \"" + key + "\" is not a valid color. Using default value.");
+            return null;
+        }
+    }
+
+    /**
      * Returns the value itself if it is not {@code null}, otherwise returns {@link TermuxPropertyConstants#DEFAULT_IVALUE_BACK_KEY_BEHAVIOUR}.
      *
      * @param value {@link String} value to convert.
@@ -666,8 +694,18 @@ public abstract class TermuxSharedProperties {
         return (String) getInternalPropertyValue(TermuxPropertyConstants.KEY_DEFAULT_WORKING_DIRECTORY, true);
     }
 
+    @Nullable
+    public Integer getNavigationBarColor() {
+        return (Integer) getInternalPropertyValue(TermuxPropertyConstants.KEY_NAVIGATION_BAR_COLOR, true);
+    }
+
     public String getNightMode() {
         return (String) getInternalPropertyValue(TermuxPropertyConstants.KEY_NIGHT_MODE, true);
+    }
+
+    @Nullable
+    public Integer getStatusBarColor() {
+        return (Integer) getInternalPropertyValue(TermuxPropertyConstants.KEY_STATUS_BAR_COLOR, true);
     }
 
     /** Get the {@link TermuxPropertyConstants#KEY_NIGHT_MODE} value from the properties file on disk. */

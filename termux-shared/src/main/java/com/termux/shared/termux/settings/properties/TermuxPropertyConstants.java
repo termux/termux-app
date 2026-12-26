@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Set;
 
 /*
- * Version: v0.18.0
+ * Version: v0.19.0
  * SPDX-License-Identifier: MIT
  *
  * Changelog
@@ -80,6 +80,9 @@ import java.util.Set;
  *
  * - 0.18.0 (2022-06-13)
  *      - Add `KEY_DISABLE_FILE_SHARE_RECEIVER` and `KEY_DISABLE_FILE_VIEW_RECEIVER`.
+ *
+ * - 0.19.0 (2026-12-26)
+ *      - Add `KEY_NAVIGATION_BAR_COLOR` and `KEY_STATUS_BAR_COLOR`.
  */
 
 /**
@@ -352,6 +355,14 @@ public final class TermuxPropertyConstants {
 
 
 
+    /** Defines the key for the navigation bar color */
+    public static final String KEY_NAVIGATION_BAR_COLOR = "navigation-bar-color"; // Default: "navigation-bar-color"
+
+    /** Defines the key for the status bar color */
+    public static final String KEY_STATUS_BAR_COLOR = "status-bar-color"; // Default: "status-bar-color"
+
+
+
     /** Defines the key for whether toggle soft keyboard request will show/hide or enable/disable keyboard */
     public static final String KEY_SOFT_KEYBOARD_TOGGLE_BEHAVIOUR =  "soft-keyboard-toggle-behaviour"; // Default: "soft-keyboard-toggle-behaviour"
 
@@ -428,8 +439,10 @@ public final class TermuxPropertyConstants {
         KEY_DEFAULT_WORKING_DIRECTORY,
         KEY_EXTRA_KEYS,
         KEY_EXTRA_KEYS_STYLE,
+        KEY_NAVIGATION_BAR_COLOR,
         KEY_NIGHT_MODE,
         KEY_SOFT_KEYBOARD_TOGGLE_BEHAVIOUR,
+        KEY_STATUS_BAR_COLOR,
         KEY_VOLUME_KEYS_BEHAVIOUR
     ));
 
