@@ -1,0 +1,105 @@
+name: Build Termux AI Studio APK
+
+on:
+  push:
+    branches: [ "master", "main", "aistudio" ]
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "Tipe build (debug langsung ter-sign testkey, release butuh signing tambahan)"
+        required: true
+        default: "debug"
+        type: choice
+        options:
+          - debug
+          - release
+      isolate_package:
+        description: "Isolasi paket ke com.termux.aistudio (berdampingan dengan Termux asli)"
+        required: true
+        default: true
+        type: boolean
+      use_custom_bootstrap:
+        description: "Gunakan bootstrap kustom dari Release bootstrap-aistudio-v1"
+        required: true
+        default: false
+        type: boolean
+      bootstrap_release_tag:
+        description: "Nama tag Release bootstrap kustom (jika use_custom_bootstrap=true)"
+        required: false
+        default: "bootstrap-aistudio-v1"
+        type: string
+      only_arm64:
+        description: "Kompilasi khusus arm64-v8a saja (lebih cepat untuk HP 64-bit)"
+        required: true
+        default: true
+        type: boolean
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Setup Android SDK & NDK sesuai gradle.properties
+        run: |
+          NDK_VER=$(grep -E '^ndkVersion=' gradle.properties | cut -d'=' -f2 | tr -d '[:space:]' || true)
+          echo "Detected NDK version: ${NDK_VER:-default}"
+          if [ -n "$NDK_VER" ]; then
+            yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+            "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "ndk;${NDK_VER}"
+          fi
+
+      - name: Jalankan Skrip Rename, Isolasi Paket & ProGuard
+        run: |
+          chmod +x gradlew scripts/setup_aistudio_isolation.sh
+          ISOLATE="${{ github.event.inputs.isolate_package }}"
+          if [ -z "$ISOLATE" ]; then ISOLATE="true"; fi
+          bash scripts/setup_aistudio_isolation.sh "$ISOLATE"
+
+      - name: Compile Termux AI Studio APK
+        env:
+          TERMUX_PACKAGE_VARIANT: "apt-android-7"
+          TERMUX_SPLIT_APKS_FOR_DEBUG_BUILDS: "1"
+          TERMUX_SPLIT_APKS_FOR_RELEASE_BUILDS: "0"
+          USE_CUSTOM_BS: ${{ github.event.inputs.use_custom_bootstrap }}
+          BS_TAG: ${{ github.event.inputs.bootstrap_release_tag }}
+          ONLY_ARM64_INPUT: ${{ github.event.inputs.only_arm64 }}
+        run: |
+          if [ "$ONLY_ARM64_INPUT" = "false" ]; then
+            export TERMUX_ONLY_ARM64="0"
+          else
+            export TERMUX_ONLY_ARM64="1"
+          fi
+
+          if [ "$USE_CUSTOM_BS" = "true" ]; then
+            TAG="${BS_TAG:-bootstrap-aistudio-v1}"
+            export TERMUX_BOOTSTRAP_BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+            echo "Menggunakan custom bootstrap: ${TERMUX_BOOTSTRAP_BASE_URL}"
+          else
+            export TERMUX_BOOTSTRAP_BASE_URL=""
+            echo "Menggunakan bootstrap standar termux-packages."
+          fi
+
+          BUILD_TYPE="${{ github.event.inputs.build_type }}"
+          if [ "$BUILD_TYPE" = "release" ]; then
+            ./gradlew assembleRelease --no-daemon --stacktrace
+          else
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          fi
+
+      - name: Upload Compiled APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: termux-ai-studio-apks
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14

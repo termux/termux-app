@@ -1,0 +1,146 @@
+name: Build Custom Termux Bootstrap (com.termux.aistudio)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag GitHub Release tujuan (contoh: bootstrap-aistudio-v1)"
+        required: true
+        default: "bootstrap-aistudio-v1"
+        type: string
+      target_arch:
+        description: "Arsitektur target (aarch64 jauh lebih cepat untuk HP 64-bit; 'all' untuk 4 ABI)"
+        required: true
+        default: "aarch64"
+        type: choice
+        options:
+          - aarch64
+          - all
+      extra_packages:
+        description: "Paket tambahan ditanam ke bootstrap (pisahkan koma)"
+        required: false
+        default: "git,python,curl,openssh,jq,nano"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  prepare-matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - name: Tentukan Daftar Arsitektur
+        id: set-matrix
+        run: |
+          if [ "${{ github.event.inputs.target_arch }}" = "all" ]; then
+            echo 'matrix=["aarch64","arm","i686","x86_64"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'matrix=["aarch64"]' >> "$GITHUB_OUTPUT"
+          fi
+
+  build-bootstrap:
+    needs: prepare-matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: ${{ fromJson(needs.prepare-matrix.outputs.matrix) }}
+
+    steps:
+      - name: Kosongkan Ruang Disk Runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost
+          docker system prune -af || true
+          df -h
+
+      - name: Clone termux/termux-packages
+        run: |
+          git clone --depth 1 https://github.com/termux/termux-packages.git termux-packages
+
+      - name: Patch Package Prefix ke com.termux.aistudio
+        working-directory: termux-packages
+        run: |
+          python3 - << 'PYEOF'
+          import re
+          path = "scripts/properties.sh"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          content = re.sub(
+              r'^TERMUX_APP_PACKAGE="[^"]*"',
+              'TERMUX_APP_PACKAGE="com.termux.aistudio"',
+              content,
+              flags=re.MULTILINE
+          )
+          content = re.sub(
+              r'^TERMUX_APP__PACKAGE_NAME="[^"]*"',
+              'TERMUX_APP__PACKAGE_NAME="com.termux.aistudio"',
+              content,
+              flags=re.MULTILINE
+          )
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+          PYEOF
+          grep -nE "TERMUX_APP_PACKAGE|TERMUX_BASE_DIR|TERMUX_PREFIX" scripts/properties.sh
+
+      - name: Kompilasi Bootstrap dari Source (${{ matrix.arch }})
+        working-directory: termux-packages
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+          EXTRA_PKGS: ${{ github.event.inputs.extra_packages }}
+        run: |
+          CMD="./scripts/build-bootstraps.sh --architectures ${TARGET_ARCH}"
+          if [ -n "${EXTRA_PKGS}" ]; then
+            CMD="${CMD} --add ${EXTRA_PKGS}"
+          fi
+          echo "Menjalankan: ${CMD}"
+          ./scripts/run-docker.sh bash -c "${CMD}"
+
+          sudo chown -R "$(id -u):$(id -g)" .
+          ls -lh "bootstrap-${TARGET_ARCH}.zip"
+          sha256sum "bootstrap-${TARGET_ARCH}.zip" > "bootstrap-${TARGET_ARCH}.zip.sha256"
+          cat "bootstrap-${TARGET_ARCH}.zip.sha256"
+
+      - name: Upload Artifact Bootstrap (${{ matrix.arch }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: custom-bootstrap-${{ matrix.arch }}
+          path: |
+            termux-packages/bootstrap-${{ matrix.arch }}.zip
+            termux-packages/bootstrap-${{ matrix.arch }}.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-release:
+    needs: build-bootstrap
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ github.event.inputs.release_tag }}
+    steps:
+      - name: Download Semua Artifact Bootstrap
+        uses: actions/download-artifact@v4
+        with:
+          pattern: custom-bootstrap-*
+          path: dist-bootstraps
+          merge-multiple: true
+
+      - name: Publikasikan ke GitHub Releases
+        working-directory: dist-bootstraps
+        run: |
+          cat *.sha256 | sort > checksums.sha256
+          cat checksums.sha256
+
+          if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release delete "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --yes --cleanup-tag || true
+          fi
+
+          gh release create "${RELEASE_TAG}" \
+            bootstrap-*.zip checksums.sha256 \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Custom Bootstrap com.termux.aistudio (${RELEASE_TAG})" \
+            --notes "Bootstrap Termux dikompilasi dari source khusus prefix /data/data/com.termux.aistudio/files/usr."

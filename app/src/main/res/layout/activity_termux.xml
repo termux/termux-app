@@ -1,113 +1,461 @@
-<com.termux.app.terminal.TermuxActivityRootView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/activity_termux_root_view"
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/drawer_layout"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:fitsSystemWindows="true">
+    android:layout_height="match_parent">
 
-    <RelativeLayout
-        android:id="@+id/activity_termux_root_relative_layout"
+    <com.termux.app.terminal.TermuxActivityRootView
+        android:id="@+id/activity_termux_root_view"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginHorizontal="3dp"
-        android:layout_marginVertical="0dp"
+        android:layout_height="match_parent"
+        android:fitsSystemWindows="true"
         android:orientation="vertical">
 
-        <androidx.drawerlayout.widget.DrawerLayout
-            android:id="@+id/drawer_layout"
+        <RelativeLayout
+            android:id="@+id/activity_termux_root_relative_layout"
             android:layout_width="match_parent"
-            android:layout_alignParentTop="true"
-            android:layout_above="@+id/terminal_toolbar_view_pager"
-            android:layout_height="match_parent">
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="#0D1117">
 
-            <com.termux.view.TerminalView
-                android:id="@+id/terminal_view"
+            <!-- Layar Belah Internal 1 APK: 45% AI Studio (Atas) + Bilah Boss + Trigger Bar + 55% Terminal (Bawah) -->
+            <LinearLayout
+                android:id="@+id/aistudio_split_container"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:defaultFocusHighlightEnabled="false"
-                android:focusableInTouchMode="true"
-                android:scrollbarThumbVertical="@drawable/terminal_scroll_shape"
-                android:scrollbars="vertical"
-                tools:ignore="UnusedAttribute" />
-
-            <LinearLayout
-                android:id="@+id/left_drawer"
-                android:layout_width="240dp"
-                android:layout_height="match_parent"
-                android:layout_gravity="start"
-                android:choiceMode="singleChoice"
-                android:divider="@android:color/transparent"
-                android:dividerHeight="0dp"
-                android:descendantFocusability="blocksDescendants"
+                android:layout_above="@+id/terminal_toolbar_view_pager"
+                android:layout_alignParentTop="true"
                 android:orientation="vertical"
-                android:background="?attr/termuxActivityDrawerBackground">
+                android:weightSum="100">
 
+                <!-- 45% ATAS: 1 JENDELA CHAT GABUNGAN + WEBVIEW LOGIN/ENGINE DI BALIK LAYAR -->
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-                    <ImageButton
-                        android:id="@+id/settings_button"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:src="@drawable/ic_settings"
-                        android:background="@null"
-                        android:contentDescription="@string/action_open_settings"
-                        app:tint="?attr/termuxActivityDrawerImageTint" />
-                </LinearLayout>
-
-                <ListView
-                    android:id="@+id/terminal_sessions_list"
+                    android:id="@+id/aistudio_top_panel"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
-                    android:layout_gravity="top"
-                    android:layout_weight="1"
-                    android:choiceMode="singleChoice"
-                    android:longClickable="true" />
+                    android:layout_weight="45"
+                    android:background="#12161F"
+                    android:orientation="vertical">
 
-                <LinearLayout
-                    style="?android:attr/buttonBarStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/toggle_keyboard_button"
-                        style="?android:attr/buttonBarButtonStyle"
+                    <!-- Bar Navigasi Atas -->
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/action_toggle_soft_keyboard" />
+                        android:layout_height="34dp"
+                        android:background="#1B2230"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/new_session_button"
-                        style="?android:attr/buttonBarButtonStyle"
+                        <Button
+                            android:id="@+id/aistudio_btn_view_chat"
+                            style="?android:attr/buttonBarButtonStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:minWidth="0dp"
+                            android:padding="2dp"
+                            android:text="Chat AI"
+                            android:textAllCaps="false"
+                            android:textColor="#4FD1C5"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/aistudio_btn_view_web"
+                            style="?android:attr/buttonBarButtonStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:minWidth="0dp"
+                            android:padding="2dp"
+                            android:text="Web/Login"
+                            android:textAllCaps="false"
+                            android:textColor="#9AA5B1"
+                            android:textSize="11sp" />
+
+                        <Button
+                            android:id="@+id/aistudio_btn_mode_sidang"
+                            style="?android:attr/buttonBarButtonStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:minWidth="0dp"
+                            android:padding="2dp"
+                            android:text="Sidang: ON"
+                            android:textAllCaps="false"
+                            android:textColor="#F6AD55"
+                            android:textSize="10sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/aistudio_btn_models"
+                            style="?android:attr/buttonBarButtonStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="0.9"
+                            android:minWidth="0dp"
+                            android:padding="2dp"
+                            android:text="Model"
+                            android:textAllCaps="false"
+                            android:textColor="#90CDF4"
+                            android:textSize="11sp" />
+
+                        <Button
+                            android:id="@+id/aistudio_btn_clip_run"
+                            style="?android:attr/buttonBarButtonStyle"
+                            android:layout_width="42dp"
+                            android:layout_height="match_parent"
+                            android:minWidth="0dp"
+                            android:padding="2dp"
+                            android:text="Clip"
+                            android:textAllCaps="false"
+                            android:textColor="#9AE6B4"
+                            android:textSize="10sp" />
+
+                        <Button
+                            android:id="@+id/aistudio_btn_collapse"
+                            style="?android:attr/buttonBarButtonStyle"
+                            android:layout_width="30dp"
+                            android:layout_height="match_parent"
+                            android:minWidth="0dp"
+                            android:padding="0dp"
+                            android:text="▲"
+                            android:textColor="#4FD1C5"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <!-- Tab Pilih Web AI (muncul saat mode Web/Login aktif) -->
+                    <LinearLayout
+                        android:id="@+id/aistudio_web_tab_strip"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/action_new_session" />
+                        android:layout_height="30dp"
+                        android:background="#141923"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <Button
+                            android:id="@+id/tab_gemini"
+                            style="?android:attr/buttonBarButtonStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:minWidth="0dp"
+                            android:padding="1dp"
+                            android:text="Gemini"
+                            android:textAllCaps="false"
+                            android:textColor="#4FD1C5"
+                            android:textSize="10sp" />
+
+                        <Button
+                            android:id="@+id/tab_deepseek"
+                            style="?android:attr/buttonBarButtonStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:minWidth="0dp"
+                            android:padding="1dp"
+                            android:text="DeepSeek"
+                            android:textAllCaps="false"
+                            android:textColor="#8B949E"
+                            android:textSize="10sp" />
+
+                        <Button
+                            android:id="@+id/tab_claude"
+                            style="?android:attr/buttonBarButtonStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:minWidth="0dp"
+                            android:padding="1dp"
+                            android:text="Claude"
+                            android:textAllCaps="false"
+                            android:textColor="#8B949E"
+                            android:textSize="10sp" />
+
+                        <Button
+                            android:id="@+id/tab_chatgpt"
+                            style="?android:attr/buttonBarButtonStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:minWidth="0dp"
+                            android:padding="1dp"
+                            android:text="ChatGPT"
+                            android:textAllCaps="false"
+                            android:textColor="#8B949E"
+                            android:textSize="10sp" />
+
+                        <Button
+                            android:id="@+id/btn_scan_models"
+                            style="?android:attr/buttonBarButtonStyle"
+                            android:layout_width="54dp"
+                            android:layout_height="match_parent"
+                            android:minWidth="0dp"
+                            android:padding="1dp"
+                            android:text="Scan"
+                            android:textAllCaps="false"
+                            android:textColor="#F6E05E"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                    <!-- Tumpukan Ruang Kerja: WebView Engine di bawah, 1 Jendela Chat Gabungan di atas -->
+                    <FrameLayout
+                        android:id="@+id/aistudio_workspace_stack"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1">
+
+                        <!-- Dapur WebView Multi-AI (Auto-Sleep) -->
+                        <FrameLayout
+                            android:id="@+id/aistudio_webview_container"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="#0D1117" />
+
+                        <!-- Ruang Tamu: 1 Jendela Diskusi Gabungan -->
+                        <ScrollView
+                            android:id="@+id/aistudio_chat_scroll"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:background="#0D1117"
+                            android:clickable="true"
+                            android:fillViewport="true"
+                            android:focusable="true">
+
+                            <LinearLayout
+                                android:id="@+id/aistudio_chat_container"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:padding="8dp" />
+                        </ScrollView>
+                    </FrameLayout>
                 </LinearLayout>
+
+                <!-- BILAH TENGAH: KONTROL BOSS, STATUS & KILL SWITCH -->
+                <LinearLayout
+                    android:id="@+id/aistudio_boss_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="42dp"
+                    android:background="#161B26"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="6dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="6dp"
+                    android:paddingBottom="4dp">
+
+                    <TextView
+                        android:id="@+id/aistudio_status_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="26dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="#263244"
+                        android:gravity="center"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:text="IDLE"
+                        android:textColor="#4FD1C5"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <EditText
+                        android:id="@+id/aistudio_boss_input"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="#0D1117"
+                        android:hint="Perintah Boss..."
+                        android:imeOptions="actionSend"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:textColor="#FFFFFF"
+                        android:textColorHint="#6E7681"
+                        android:textSize="12sp" />
+
+                    <Button
+                        android:id="@+id/aistudio_btn_start"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="4dp"
+                        android:backgroundTint="#1F883D"
+                        android:minWidth="56dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:text="MULAI"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/aistudio_btn_stop"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:backgroundTint="#CF222E"
+                        android:minWidth="50dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:text="STOP"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- QUICK-TRIGGER BAR (SINKRON OTOMATIS DENGAN FILE/FOLDER TERMUX) -->
+                <LinearLayout
+                    android:id="@+id/aistudio_trigger_bar_row"
+                    android:layout_width="match_parent"
+                    android:layout_height="32dp"
+                    android:background="#10151E"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp">
+
+                    <HorizontalScrollView
+                        android:id="@+id/aistudio_trigger_scroll"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:id="@+id/aistudio_trigger_container"
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+
+                    <Button
+                        android:id="@+id/aistudio_btn_add_trigger"
+                        style="?android:attr/buttonBarButtonStyle"
+                        android:layout_width="28dp"
+                        android:layout_height="match_parent"
+                        android:minWidth="0dp"
+                        android:padding="0dp"
+                        android:text="+"
+                        android:textColor="#4FD1C5"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Garis Pemisah -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#2B3648" />
+
+                <!-- 55% BAWAH: TERMINAL VIEW TERMUX ASLI -->
+                <FrameLayout
+                    android:id="@+id/aistudio_terminal_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="55">
+
+                    <com.termux.view.TerminalView
+                        android:id="@+id/terminal_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:autofillHints="password"
+                        android:defaultFocusHighlightEnabled="false"
+                        android:focusableInTouchMode="true"
+                        android:importantForAutofill="auto"
+                        android:scrollbarThumbVertical="@android:color/darker_gray"
+                        android:scrollbars="vertical" />
+                </FrameLayout>
             </LinearLayout>
 
-        </androidx.drawerlayout.widget.DrawerLayout>
+            <!-- Extra Keys Toolbar Asli Termux -->
+            <androidx.viewpager.widget.ViewPager
+                android:id="@+id/terminal_toolbar_view_pager"
+                android:layout_width="match_parent"
+                android:layout_height="37.5dp"
+                android:layout_alignParentBottom="true"
+                android:background="#1A1D24"
+                android:visibility="gone" />
+        </RelativeLayout>
 
-        <androidx.viewpager.widget.ViewPager
-            android:id="@+id/terminal_toolbar_view_pager"
-            android:visibility="gone"
+        <View
+            android:id="@+id/activity_termux_bottom_space_view"
             android:layout_width="match_parent"
-            android:layout_height="37.5dp"
-            android:background="@color/black"
-            android:layout_alignParentBottom="true" />
+            android:layout_height="1dp"
+            android:background="@android:color/transparent" />
+    </com.termux.app.terminal.TermuxActivityRootView>
 
-    </RelativeLayout>
+    <!-- Navigation Drawer Sesi Termux Asli -->
+    <LinearLayout
+        android:id="@+id/left_drawer"
+        android:layout_width="240dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="#161B22"
+        android:choiceMode="singleChoice"
+        android:descendantFocusability="blocksDescendants"
+        android:orientation="vertical">
 
-    <View
-        android:id="@+id/activity_termux_bottom_space_view"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@android:color/transparent" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="8dp">
 
-</com.termux.app.terminal.TermuxActivityRootView>
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Termux AI Studio"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/settings_button"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Settings"
+                android:src="@android:drawable/ic_menu_preferences" />
+        </LinearLayout>
+
+        <ListView
+            android:id="@+id/terminal_sessions_list"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:choiceMode="singleChoice"
+            android:longClickable="true" />
+
+        <LinearLayout
+            style="?android:attr/buttonBarStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/toggle_keyboard_button"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Keyboard"
+                android:textColor="#FFFFFF" />
+
+            <Button
+                android:id="@+id/new_session_button"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="New Session"
+                android:textColor="#FFFFFF" />
+        </LinearLayout>
+    </LinearLayout>
+
+</androidx.drawerlayout.widget.DrawerLayout>
