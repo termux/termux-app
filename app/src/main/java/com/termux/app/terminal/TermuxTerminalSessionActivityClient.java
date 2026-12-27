@@ -503,7 +503,30 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             }
             updateBackgroundColor();
 
-            final Typeface newTypeface = (fontFile.exists() && fontFile.length() > 0) ? Typeface.createFromFile(fontFile) : Typeface.MONOSPACE;
+            final Typeface newTypeface;
+
+            if (fontFile.exists() && fontFile.length() > 0) {
+                // Keep the renderer independent of changes to the original font file.
+                File fontSnapshot = File.createTempFile(
+                    "terminal-font-", ".ttf", mActivity.getCacheDir());
+
+                try {
+                    try (InputStream in = new FileInputStream(fontFile);
+                         java.io.FileOutputStream out = new java.io.FileOutputStream(fontSnapshot)) {
+                        byte[] buffer = new byte[8192];
+                        int count;
+                        while ((count = in.read(buffer)) != -1) {
+                            out.write(buffer, 0, count);
+                        }
+                    }
+
+                    newTypeface = Typeface.createFromFile(fontSnapshot);
+                } finally {
+                    fontSnapshot.delete();
+                }
+            } else {
+                newTypeface = Typeface.MONOSPACE;
+            }
             mActivity.getTerminalView().setTypeface(newTypeface);
         } catch (Exception e) {
             Logger.logStackTraceWithMessage(LOG_TAG, "Error in checkForFontAndColors()", e);
