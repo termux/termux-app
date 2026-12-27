@@ -429,4 +429,29 @@ public class TerminalRowTest extends TestCase {
 		// assertEquals(' ', line.mText[line.findStartOfColumn(COLUMNS - 1)]);
 	}
 
+	public void testColumnLookupsAfterReverseWritesAndClear() {
+		row.setChar(0, ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_1, 0);
+		row.setChar(2, TWO_JAVA_CHARS_DISPLAY_WIDTH_TWO_1, 0);
+		row.setChar(4, 'a', 0);
+		row.setChar(4, DIARESIS_CODEPOINT, 0);
+		row.setChar(7, 'z', 0);
+		assertColumnCharIndicesStartsWith(0, 0, 1, 1, 3, 5, 6, 7);
+		row.setChar(1, 'x', 0);
+		assertColumnCharIndicesStartsWith(0, 1, 2, 2, 4, 6, 7, 8);
+		row.setChar(2, ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_2, 0);
+		row.setChar(6, 'b', 0);
+		assertColumnCharIndicesStartsWith(0, 1, 2, 2, 3, 5, 6, 7);
+		row.clear(TextStyle.NORMAL);
+		for (int col = COLUMNS; col >= 0; col--) assertEquals(col, row.findStartOfColumn(col));
+	}
+
+	public void testColumnLookupsAfterOverlappingWideWrites() {
+		for (int col = 0; col < COLUMNS; col += 2)
+			row.setChar(col, ONE_JAVA_CHAR_DISPLAY_WIDTH_TWO_1, 0);
+		row.setChar(1, TWO_JAVA_CHARS_DISPLAY_WIDTH_TWO_1, 0);
+		row.setChar(2, DIARESIS_CODEPOINT, 0);
+		assertColumnCharIndicesStartsWith(0, 1, 1, 4, 5, 5, 6, 6);
+		row.copyInterval(row, 4, 8, 0);
+		assertColumnCharIndicesStartsWith(0, 0, 1, 1, 2, 2, 3, 3);
+	}
 }
