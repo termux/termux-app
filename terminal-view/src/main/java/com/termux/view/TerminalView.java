@@ -452,6 +452,27 @@ public final class TerminalView extends View {
         return mEmulator == null ? 1 : mEmulator.getScreen().getActiveRows() + mTopRow - mEmulator.mRows;
     }
 
+    private boolean mScreenUpdatePending;
+    private final Runnable mScreenUpdateRunnable = new Runnable() {
+        @Override
+        public void run() {
+            mScreenUpdatePending = false;
+            if (mEmulator == null) return;
+            invalidate();
+            if (mAccessibilityEnabled) setContentDescription(getText());
+        }
+    };
+
+    private void scheduleScreenUpdate() {
+        if (mScreenUpdatePending) return;
+        mScreenUpdatePending = true;
+        if (isAttachedToWindow()) {
+            postOnAnimation(mScreenUpdateRunnable);
+        } else {
+            post(mScreenUpdateRunnable);
+        }
+    }
+
     public void onScreenUpdated() {
         onScreenUpdated(false);
     }
@@ -495,8 +516,7 @@ public final class TerminalView extends View {
 
         mEmulator.clearScrollCounter();
 
-        invalidate();
-        if (mAccessibilityEnabled) setContentDescription(getText());
+        scheduleScreenUpdate();
     }
 
     /** This must be called by the hosting activity in {@link Activity#onContextMenuClosed(Menu)}
