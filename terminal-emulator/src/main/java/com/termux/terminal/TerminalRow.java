@@ -52,6 +52,12 @@ public final class TerminalRow {
     /** If this row has a {@link TerminalBitmap}. Used for performance only. */
     public boolean mHasTerminalBitmap;
 
+    // Most terminal updates proceed left to right. Keep one known
+    // display column and its UTF-16 offset, never a reference to the text array.
+    // Writes may shift the suffix, but leave the prefix before the write intact.
+    private int mHintColumn;
+    private int mHintIndex;
+
     /** Construct a blank row (containing only whitespace, ' ') with a specified style. */
     public TerminalRow(int columns, long style) {
         mColumns = columns;
@@ -94,8 +100,9 @@ public final class TerminalRow {
     public int findStartOfColumn(int column) {
         if (column == mColumns) return getSpaceUsed();
 
-        int currentColumn = 0;
-        int currentCharIndex = 0;
+        boolean forward = column >= mHintColumn;
+        int currentColumn = forward ? mHintColumn : 0;
+        int currentCharIndex = forward ? mHintIndex : 0;
         while (true) { // 0<2 1 < 2
             int newCharIndex = currentCharIndex;
             char c = mText[newCharIndex++]; // cci=1, cci=2
@@ -130,7 +137,10 @@ public final class TerminalRow {
     }
 
     private boolean wideDisplayCharacterStartingAt(int column) {
-        for (int currentCharIndex = 0, currentColumn = 0; currentCharIndex < mSpaceUsed; ) {
+        boolean forward = column >= mHintColumn;
+        int currentColumn = forward ? mHintColumn : 0;
+        int currentCharIndex = forward ? mHintIndex : 0;
+        while (currentCharIndex < mSpaceUsed) {
             char c = mText[currentCharIndex++];
             int codePoint = Character.isHighSurrogate(c) ? Character.toCodePoint(c, mText[currentCharIndex++]) : c;
             int wcwidth = WcWidth.width(codePoint);
@@ -147,6 +157,7 @@ public final class TerminalRow {
         Arrays.fill(mText, ' ');
         Arrays.fill(mStyle, style);
         mSpaceUsed = mColumns;
+        mHintColumn = mHintIndex = 0;
         mHasNonOneWidthOrSurrogateChars = false;
         mHasTerminalBitmap = false;
         mLineWrap = false;
@@ -193,6 +204,11 @@ public final class TerminalRow {
         char[] text = mText;
         final int oldStartOfColumnIndex = findStartOfColumn(columnToSet);
         final int oldCodePointDisplayWidth = WcWidth.width(text, oldStartOfColumnIndex);
+
+        // The preceding calls can recursively repair either half of a wide
+        // glyph. Only now do we know the actual leading column of this write.
+        mHintColumn = columnToSet;
+        mHintIndex = oldStartOfColumnIndex;
 
         // Get the number of elements in the mText array this column uses now
         int oldCharactersUsedForColumn;
