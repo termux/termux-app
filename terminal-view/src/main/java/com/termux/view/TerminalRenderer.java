@@ -60,6 +60,35 @@ public final class TerminalRenderer {
 
     private final float[] asciiMeasures = new float[127];
 
+    // Typeface and size are fixed for a renderer's lifetime.
+    // Each entry stores a full code point and the Paint style that measured it.
+    // Allocate once on first non-ASCII use, with no per-glyph objects.
+    private static final int CACHE_SIZE = 4096;
+    private static final int PAINT_MASK = TextStyle.CHARACTER_ATTRIBUTE_BOLD
+        | TextStyle.CHARACTER_ATTRIBUTE_BLINK | TextStyle.CHARACTER_ATTRIBUTE_ITALIC
+        | TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE | TextStyle.CHARACTER_ATTRIBUTE_STRIKETHROUGH;
+    private static final int SEPARATE = TextStyle.CHARACTER_ATTRIBUTE_ITALIC
+        | TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE | TextStyle.CHARACTER_ATTRIBUTE_STRIKETHROUGH
+        | TextStyle.CHARACTER_ATTRIBUTE_INVISIBLE;
+    private int mPaintStyle;
+    private int[] mWidthKeys;
+    private float[] mWidths;
+
+    private float measureNonAscii(int codePoint, char[] text, int offset, int length) {
+        if (mWidthKeys == null) {
+            mWidths = new float[CACHE_SIZE];
+            mWidthKeys = new int[CACHE_SIZE];
+        }
+        // All bits in PAINT_MASK fit in the low seven bits. Key zero is unused.
+        final int key = (codePoint << 7) | mPaintStyle;
+        final int index = (codePoint ^ (mPaintStyle * 1021)) & (CACHE_SIZE - 1);
+        if (mWidthKeys[index] != key) {
+            mWidths[index] = mTextPaint.measureText(text, offset, length);
+            mWidthKeys[index] = key;
+        }
+        return mWidths[index];
+    }
+
     public TerminalRenderer(int textSize, Typeface typeface) {
         mTextSize = textSize;
         mTypeface = typeface;
@@ -120,6 +149,7 @@ public final class TerminalRenderer {
             int lastRunStartColumn = -1;
             int lastRunStartIndex = 0;
             boolean lastRunFontWidthMismatch = false;
+            float previousHanWidth = 0.f;
             int currentCharIndex = 0;
             float measuredWidthForRun = 0.f;
 
@@ -205,6 +235,7 @@ public final class TerminalRenderer {
                     lastRunStartColumn = column;
                     lastRunStartIndex = currentCharIndex;
                     lastRunFontWidthMismatch = false;
+                    previousHanWidth = 0.f;
                     continue;
                 }
 
@@ -216,11 +247,28 @@ public final class TerminalRenderer {
                 // This could happen for some fonts which are not truly monospace, or for more exotic characters such as
                 // smileys which android font renders as wide.
                 // If this is detected, we draw this code point scaled to match what wcwidth() expects.
-                final float measuredCodePointWidth = (codePoint < asciiMeasures.length) ? asciiMeasures[codePoint] : mTextPaint.measureText(line,
-                    currentCharIndex, charsForCodePoint);
+                final float measuredCodePointWidth = codePoint < asciiMeasures.length
+                    ? asciiMeasures[codePoint]
+                    : measureNonAscii(codePoint, line, currentCharIndex, charsForCodePoint);
                 final boolean fontWidthMismatch = Math.abs(measuredCodePointWidth / mFontWidth - codePointWcWidth) > 0.01;
 
-                if (style != lastRunStyle || insideCursor != lastRunInsideCursor || insideSelection != lastRunInsideSelection || fontWidthMismatch || lastRunFontWidthMismatch) {
+                // Keep the base and its combining characters in the same original run.
+                final int baseEnd = currentCharIndex + charsForCodePoint;
+                final int nextIndex = advanceToNextCodePointIndex(line, charsUsedInLine, charsForCodePoint, currentCharIndex);
+
+                // Equal advances let adjacent plain Han glyphs share one horizontal scale.
+                // Upstream measures before it flushes a run. Do not skip a flush that
+                // would change the Paint used for measuring the following glyph.
+                final boolean plainHan = fontWidthMismatch && codePoint >= 0x4e00 && codePoint <= 0x9fff
+                    && codePointWcWidth == 2 && nextIndex == baseEnd && measuredCodePointWidth > 0.f
+                    && (TextStyle.decodeEffect(style) & SEPARATE) == 0;
+                final boolean join = plainHan && previousHanWidth == measuredCodePointWidth
+                    && mPaintStyle == (TextStyle.decodeEffect(style) & PAINT_MASK);
+                previousHanWidth = plainHan ? measuredCodePointWidth : 0.f;
+
+                if (style != lastRunStyle || insideCursor != lastRunInsideCursor
+                    || insideSelection != lastRunInsideSelection
+                    || (!join && (fontWidthMismatch || lastRunFontWidthMismatch))) {
                     if (column == 0 || column == lastRunStartColumn) {
                         // Skip first column as there is nothing to draw, just record the current style.
                     } else {
@@ -242,7 +290,7 @@ public final class TerminalRenderer {
                 }
                 measuredWidthForRun += measuredCodePointWidth;
                 column += codePointWcWidth;
-                currentCharIndex = advanceToNextCodePointIndex(line, charsUsedInLine, charsForCodePoint, currentCharIndex);
+                currentCharIndex = nextIndex;
             }
 
             // Skip trailing text run flush if the row ended on a bitmap run.
@@ -327,6 +375,7 @@ public final class TerminalRenderer {
                 foreColor = 0xFF000000 + (red << 16) + (green << 8) + blue;
             }
 
+            mPaintStyle = effect & PAINT_MASK;
             mTextPaint.setFakeBoldText(bold);
             mTextPaint.setUnderlineText(underline);
             mTextPaint.setTextSkewX(italic ? -0.35f : 0.f);
