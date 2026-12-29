@@ -129,6 +129,10 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
      * Should be called when mActivity.onStop() is called
      */
     public void onStop() {
+        // Clear virtual Ctrl/Fn in case a volume key is released while activity is stopped,
+        // otherwise the key-up is never delivered here and the flag stays latched. #5538
+        clearVirtualKeys();
+
         // Stop terminal cursor blinking if enabled
         setTerminalCursorBlinkerState(false);
     }
@@ -316,6 +320,16 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Clear virtual Ctrl/Fn flags set by volume keys. Needed when the matching key-up
+     * may be delivered elsewhere, like if terminal view loses focus or activity stops
+     * while a volume key is held, otherwise the flags stay latched. #5538
+     */
+    public void clearVirtualKeys() {
+        mVirtualControlKeyDown = false;
+        mVirtualFnKeyDown = false;
     }
 
 
@@ -612,6 +626,12 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
         mActivity.getTerminalView().setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override
             public void onFocusChange(View view, boolean hasFocus) {
+                if (!hasFocus) {
+                    // Clear virtual Ctrl/Fn since volume key-up may be delivered to the
+                    // newly focused view and never reach handleVirtualKeys(). #5538
+                    clearVirtualKeys();
+                }
+
                 // Force show soft keyboard if TerminalView or toolbar text input view has
                 // focus and close it if they don't
                 boolean textInputViewHasFocus = false;
