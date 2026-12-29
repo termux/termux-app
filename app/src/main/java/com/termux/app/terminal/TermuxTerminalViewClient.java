@@ -212,6 +212,11 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
     }
 
     @Override
+    public boolean shouldUseUnicodeKeyboardInput() {
+        return mActivity.getProperties().isUsingUnicodeKeyboardInput();
+    }
+
+    @Override
     public boolean shouldEnforceCharBasedInput() {
         return mActivity.getProperties().isEnforcingCharBasedInput();
     }

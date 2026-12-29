@@ -25,6 +25,11 @@ public class TermuxTerminalViewClientBase implements TerminalViewClient {
         return false;
     }
 
+    public boolean shouldUseUnicodeKeyboardInput() {
+        return true;
+    }
+
+    @Override
     public boolean shouldEnforceCharBasedInput() {
         return false;
     }
