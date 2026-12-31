@@ -1,17 +1,46 @@
 package com.termux.app.api.file;
 
-import com.termux.app.api.file.FileReceiverActivity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.widget.EditText;
 
 import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
 public class FileReceiverActivityTest {
+
+    @Test
+    @Config(sdk = 33)
+    public void testShareTextWithLongTitle() {
+        // The .txt suffix pushes the suggested name past the single-line EditText limit.
+        String title = String.join("", Collections.nCopies(5000, "a"));
+        Intent intent = new Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, "Shared text")
+            .putExtra(Intent.EXTRA_TITLE, title);
+
+        try (ActivityController<FileReceiverActivity> controller =
+                 Robolectric.buildActivity(FileReceiverActivity.class, intent)) {
+            controller.setup();
+            AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+            EditText input = (EditText) dialog.getCurrentFocus();
+            Assert.assertEquals(title, input.getText().toString());
+            Assert.assertEquals(input.length(), input.getSelectionStart());
+            Assert.assertEquals(input.length(), input.getSelectionEnd());
+            dialog.dismiss();
+        }
+    }
 
     @Test
     public void testIsSharedTextAnUrl() {
