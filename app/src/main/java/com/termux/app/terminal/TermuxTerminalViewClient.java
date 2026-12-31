@@ -156,6 +156,9 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
      */
     @Override
     public void onEmulatorSet() {
+        if (mActivity.getExtraKeysView() != null)
+            mActivity.getExtraKeysView().refreshActiveKeys();
+
         if (!mTerminalCursorBlinkerStateAlreadySet) {
             // Start terminal cursor blinking if enabled
             // We need to wait for the first session to be attached that's set in

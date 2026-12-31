@@ -275,6 +275,8 @@ public abstract class TermuxSharedProperties {
                 return (int) getTerminalTranscriptRowsInternalPropertyValueFromValue(value);
 
             /* float */
+            case TermuxPropertyConstants.KEY_EXTRA_KEYS_FONT_SIZE:
+                return getExtraKeysFontSizeInternalPropertyValueFromValue(value);
             case TermuxPropertyConstants.KEY_TERMINAL_TOOLBAR_HEIGHT_SCALE_FACTOR:
                 return (float) getTerminalToolbarHeightScaleFactorInternalPropertyValueFromValue(value);
 
@@ -435,6 +437,18 @@ public abstract class TermuxSharedProperties {
             TermuxPropertyConstants.DEFAULT_IVALUE_TERMINAL_TRANSCRIPT_ROWS,
             TermuxPropertyConstants.IVALUE_TERMINAL_TRANSCRIPT_ROWS_MIN,
             TermuxPropertyConstants.IVALUE_TERMINAL_TRANSCRIPT_ROWS_MAX,
+            true, true, LOG_TAG);
+    }
+
+    /** Returns the extra keys font size in sp, or zero to use the theme default. */
+    public static float getExtraKeysFontSizeInternalPropertyValueFromValue(String value) {
+        float size = DataUtils.getFloatFromString(value, TermuxPropertyConstants.DEFAULT_IVALUE_EXTRA_KEYS_FONT_SIZE);
+        if (Float.isNaN(size)) return TermuxPropertyConstants.DEFAULT_IVALUE_EXTRA_KEYS_FONT_SIZE;
+
+        return SharedProperties.getDefaultIfNotInRange(TermuxPropertyConstants.KEY_EXTRA_KEYS_FONT_SIZE,
+            size, TermuxPropertyConstants.DEFAULT_IVALUE_EXTRA_KEYS_FONT_SIZE,
+            TermuxPropertyConstants.IVALUE_EXTRA_KEYS_FONT_SIZE_MIN,
+            TermuxPropertyConstants.IVALUE_EXTRA_KEYS_FONT_SIZE_MAX,
             true, true, LOG_TAG);
     }
 
@@ -652,6 +666,10 @@ public abstract class TermuxSharedProperties {
 
     public int getTerminalTranscriptRows() {
         return (int) getInternalPropertyValue(TermuxPropertyConstants.KEY_TERMINAL_TRANSCRIPT_ROWS, true);
+    }
+
+    public float getExtraKeysFontSize() {
+        return (float) getInternalPropertyValue(TermuxPropertyConstants.KEY_EXTRA_KEYS_FONT_SIZE, true);
     }
 
     public float getTerminalToolbarHeightScaleFactor() {

@@ -60,18 +60,14 @@ import com.termux.shared.theme.ThemeUtils;
  * in {@link ExtraKeysView#ExtraKeysView(Context, AttributeSet)} by calling the respective functions.
  * If you extend {@link ExtraKeysView}, you can also set them in the constructor, but do call super().
  *
- * After this you will have to make a call to {@link ExtraKeysView#reload(ExtraKeysInfo, float) and pass
+ * After this you will have to make a call to {@link ExtraKeysView#reload(ExtraKeysInfo, float)} and pass
  * it the {@link ExtraKeysInfo} to load and display the extra keys. Read its class javadocs for more
  * info on how to create it.
  *
  * Termux app defines the view in res/layout/view_terminal_toolbar_extra_keys and
- * inflates it in TerminalToolbarViewPager.instantiateItem() and sets the {@link ExtraKeysView} client
- * and calls {@link ExtraKeysView#reload(ExtraKeysInfo).
- * The {@link ExtraKeysInfo} is created by TermuxAppSharedProperties.setExtraKeys().
- * Then its got and the view height is adjusted in TermuxActivity.setTerminalToolbarHeight().
- * The client used is TermuxTerminalExtraKeys, which extends
- * {@link TerminalExtraKeys } to handle Termux app specific logic and
- * leave the rest to the super class.
+ * inflates it in TerminalToolbarViewPager.PageAdapter.instantiateItem(). The client
+ * TermuxTerminalExtraKeys extends {@link TerminalExtraKeys} to handle app-specific keys.
+ * It applies the button settings before calling {@link #reload(ExtraKeysInfo, float)}.
  */
 public final class ExtraKeysView extends GridLayout {
 
@@ -91,6 +87,12 @@ public final class ExtraKeysView extends GridLayout {
          * @param button The {@link MaterialButton} that was clicked.
          */
         void onExtraKeyButtonClick(View view, ExtraKeyButton buttonInfo, MaterialButton button);
+
+        /** Whether a client-managed key should use the active text color. Call
+         * {@link ExtraKeysView#refreshActiveKeys()} when the state changes. */
+        default boolean isExtraKeyActive(String key) {
+            return false;
+        }
 
         /**
          * This is called by {@link ExtraKeysView} when a button is clicked so that the client
@@ -179,6 +181,9 @@ public final class ExtraKeysView extends GridLayout {
 
     /** Defines whether text for the extra keys button should be all capitalized automatically. */
     protected boolean mButtonTextAllCaps = true;
+
+    /** The button text size in sp, or zero to keep the theme default. */
+    protected float mButtonTextSize;
 
 
     /**
@@ -332,6 +337,11 @@ public final class ExtraKeysView extends GridLayout {
         mButtonTextAllCaps = buttonTextAllCaps;
     }
 
+    /** Set {@link #mButtonTextSize} before calling {@link #reload(ExtraKeysInfo, float)}. */
+    public void setButtonTextSize(float buttonTextSize) {
+        mButtonTextSize = buttonTextSize;
+    }
+
 
     /** Get {@link #mLongPressTimeout}. */
     public int getLongPressTimeout() {
@@ -401,18 +411,8 @@ public final class ExtraKeysView extends GridLayout {
             for (int col = 0; col < buttons[row].length; col++) {
                 final ExtraKeyButton buttonInfo = buttons[row][col];
 
-                MaterialButton button;
-                if (isSpecialButton(buttonInfo)) {
-                    button = createSpecialButton(buttonInfo.getKey(), true);
-                    if (button == null) return;
-                } else {
-                    button = new MaterialButton(getContext(), null, android.R.attr.buttonBarButtonStyle);
-                }
-
-                button.setText(buttonInfo.getDisplay());
-                button.setTextColor(mButtonTextColor);
-                button.setAllCaps(mButtonTextAllCaps);
-                button.setPadding(0, 0, 0, 0);
+                MaterialButton button = createButton(buttonInfo, false);
+                if (button == null) return;
 
                 button.setOnClickListener(view -> {
                     performExtraKeyButtonHapticFeedback(view, buttonInfo, button);
@@ -586,20 +586,45 @@ public final class ExtraKeysView extends GridLayout {
 
 
 
+    @Nullable
+    private MaterialButton createButton(ExtraKeyButton buttonInfo, boolean popup) {
+        MaterialButton button;
+        if (isSpecialButton(buttonInfo)) {
+            button = createSpecialButton(buttonInfo.getKey(), !popup);
+            if (button == null) return null;
+        } else {
+            button = new MaterialButton(getContext(), null, android.R.attr.buttonBarButtonStyle);
+            button.setTag(buttonInfo);
+            updateButtonTextColor(button, buttonInfo.getKey());
+        }
+        button.setText(buttonInfo.getDisplay());
+        button.setAllCaps(mButtonTextAllCaps);
+        if (mButtonTextSize > 0)
+            button.setTextSize(mButtonTextSize);
+        button.setPadding(0, 0, 0, 0);
+        return button;
+    }
+
+    private void updateButtonTextColor(MaterialButton button, String key) {
+        boolean active = mExtraKeysViewClient != null && mExtraKeysViewClient.isExtraKeyActive(key);
+        button.setTextColor(active ? mButtonActiveTextColor : mButtonTextColor);
+    }
+
+    /** Refresh client-managed keys without changing the state of special buttons. */
+    public void refreshActiveKeys() {
+        for (int i = 0; i < getChildCount(); i++) {
+            View button = getChildAt(i);
+            Object tag = button.getTag();
+            if (button instanceof MaterialButton && tag instanceof ExtraKeyButton)
+                updateButtonTextColor((MaterialButton) button, ((ExtraKeyButton) tag).getKey());
+        }
+    }
+
     void showPopup(View view, ExtraKeyButton extraButton) {
         int width = view.getMeasuredWidth();
         int height = view.getMeasuredHeight();
-        MaterialButton button;
-        if (isSpecialButton(extraButton)) {
-            button = createSpecialButton(extraButton.getKey(), false);
-            if (button == null) return;
-        } else {
-            button = new MaterialButton(getContext(), null, android.R.attr.buttonBarButtonStyle);
-            button.setTextColor(mButtonTextColor);
-        }
-        button.setText(extraButton.getDisplay());
-        button.setAllCaps(mButtonTextAllCaps);
-        button.setPadding(0, 0, 0, 0);
+        MaterialButton button = createButton(extraButton, true);
+        if (button == null) return;
         button.setMinHeight(0);
         button.setMinWidth(0);
         button.setMinimumWidth(0);

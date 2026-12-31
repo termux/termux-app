@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Set;
 
 /*
- * Version: v0.18.0
+ * Version: v0.19.0
  * SPDX-License-Identifier: MIT
  *
  * Changelog
@@ -80,6 +80,9 @@ import java.util.Set;
  *
  * - 0.18.0 (2022-06-13)
  *      - Add `KEY_DISABLE_FILE_SHARE_RECEIVER` and `KEY_DISABLE_FILE_VIEW_RECEIVER`.
+ *
+ * - 0.19.0 (2026-12-30)
+ *      - Add `*EXTRA_KEYS_FONT_SIZE*`.
  */
 
 /**
@@ -259,6 +262,14 @@ public final class TermuxPropertyConstants {
 
     /* float */
 
+    /** Defines the extra keys font size in sp. Zero keeps the theme's button text size. */
+    public static final String KEY_EXTRA_KEYS_FONT_SIZE =  "extra-keys-font-size"; // Default: "extra-keys-font-size"
+    public static final float IVALUE_EXTRA_KEYS_FONT_SIZE_MIN = 4;
+    public static final float IVALUE_EXTRA_KEYS_FONT_SIZE_MAX = 48;
+    public static final float DEFAULT_IVALUE_EXTRA_KEYS_FONT_SIZE = 0;
+
+
+
     /** Defines the key for the terminal toolbar height */
     public static final String KEY_TERMINAL_TOOLBAR_HEIGHT_SCALE_FACTOR =  "terminal-toolbar-height"; // Default: "terminal-toolbar-height"
     public static final float IVALUE_TERMINAL_TOOLBAR_HEIGHT_SCALE_FACTOR_MIN = 0.4f;
@@ -415,6 +426,7 @@ public final class TermuxPropertyConstants {
         KEY_TERMINAL_TRANSCRIPT_ROWS,
 
         /* float */
+        KEY_EXTRA_KEYS_FONT_SIZE,
         KEY_TERMINAL_TOOLBAR_HEIGHT_SCALE_FACTOR,
 
         /* Integer */
