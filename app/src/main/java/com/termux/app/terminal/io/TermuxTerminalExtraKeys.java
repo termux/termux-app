@@ -13,6 +13,7 @@ import com.termux.app.terminal.TermuxTerminalViewClient;
 import com.termux.shared.logger.Logger;
 import com.termux.shared.termux.extrakeys.ExtraKeysConstants;
 import com.termux.shared.termux.extrakeys.ExtraKeysInfo;
+import com.termux.shared.termux.extrakeys.ExtraKeysView;
 import com.termux.shared.termux.settings.properties.TermuxPropertyConstants;
 import com.termux.shared.termux.settings.properties.TermuxSharedProperties;
 import com.termux.shared.termux.terminal.io.TerminalExtraKeys;
@@ -81,6 +82,20 @@ public class TermuxTerminalExtraKeys extends TerminalExtraKeys {
         return mExtraKeysInfo;
     }
 
+    public void reload(@NonNull ExtraKeysView extraKeysView) {
+        extraKeysView.setButtonTextAllCaps(mActivity.getProperties().shouldExtraKeysTextBeAllCaps());
+        extraKeysView.setButtonTextSize(mActivity.getProperties().getExtraKeysFontSize());
+        extraKeysView.reload(mExtraKeysInfo, mActivity.getTerminalToolbarDefaultHeight());
+    }
+
+    @Override
+    public boolean isExtraKeyActive(String key) {
+        if (!"SCROLL".equals(key)) return false;
+
+        TerminalView terminalView = mActivity.getTerminalView();
+        return terminalView != null && terminalView.mEmulator != null && terminalView.mEmulator.isAutoScrollDisabled();
+    }
+
     @SuppressLint("RtlHardcoded")
     @Override
     public void onTerminalExtraKeyButtonClick(View view, String key, boolean ctrlDown, boolean altDown, boolean shiftDown, boolean fnDown) {
@@ -96,10 +111,13 @@ public class TermuxTerminalExtraKeys extends TerminalExtraKeys {
         } else if ("PASTE".equals(key)) {
             if(mTermuxTerminalSessionActivityClient != null)
                 mTermuxTerminalSessionActivityClient.onPasteTextFromClipboard(null);
-        }  else if ("SCROLL".equals(key)) {
-            TerminalView terminalView = mTermuxTerminalViewClient.getActivity().getTerminalView();
-            if (terminalView != null && terminalView.mEmulator != null)
+        } else if ("SCROLL".equals(key)) {
+            TerminalView terminalView = mActivity.getTerminalView();
+            if (terminalView != null && terminalView.mEmulator != null) {
                 terminalView.mEmulator.toggleAutoScrollDisabled();
+                if (mActivity.getExtraKeysView() != null)
+                    mActivity.getExtraKeysView().refreshActiveKeys();
+            }
         } else {
             super.onTerminalExtraKeyButtonClick(view, key, ctrlDown, altDown, shiftDown, fnDown);
         }
