@@ -3,7 +3,6 @@ package com.termux.shared.termux.interact;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
-import android.text.Selection;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.ViewGroup.LayoutParams;
@@ -25,7 +24,8 @@ public final class TextInputDialogUtils {
         input.setSingleLine();
         if (initialText != null) {
             input.setText(initialText);
-            Selection.setSelection(input.getText(), initialText.length());
+            // A single-line EditText may truncate the initial text.
+            input.setSelection(input.length());
         }
 
         final AlertDialog[] dialogHolder = new AlertDialog[1];
