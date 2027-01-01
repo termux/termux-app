@@ -46,6 +46,41 @@ public class ScreenBufferTest extends TerminalTestCase {
 		assertEquals("ABC\nFG", mTerminal.getScreen().getSelectedText(0, 0, 1, 1, true, true));
 	}
 
+	public void testGetWordAtLocationWithWideCharacters() {
+		withTerminalSized(10, 3).enterString("你好 abc");
+		TerminalBuffer screen = mTerminal.getScreen();
+		assertEquals("你好", screen.getWordAtLocation(3, 0));
+		assertEquals("", screen.getWordAtLocation(4, 0));
+		assertEquals("abc", screen.getWordAtLocation(7, 0));
+	}
+
+	public void testGetWordAtLocationOnWrappedUnicodeLine() {
+		withTerminalSized(5, 3).enterString("你好 abc d");
+		assertEquals("abc", mTerminal.getScreen().getWordAtLocation(2, 1));
+		assertEquals("", mTerminal.getScreen().getWordAtLocation(3, 1));
+		assertEquals("d", mTerminal.getScreen().getWordAtLocation(4, 1));
+	}
+
+	public void testGetWordAtLocationWithCombiningCharacter() {
+		withTerminalSized(8, 3).enterString("e\u0301 abc");
+		assertEquals("", mTerminal.getScreen().getWordAtLocation(1, 0));
+		assertEquals("abc", mTerminal.getScreen().getWordAtLocation(2, 0));
+	}
+
+	public void testGetWordOutsideScreen() {
+		withTerminalSized(5, 3).enterString("ABC DEF");
+		TerminalBuffer screen = mTerminal.getScreen();
+		assertEquals("", screen.getWordAtLocation(5, 0));
+		assertEquals("", screen.getWordAtLocation(-1, 0));
+		assertEquals("", screen.getWordAtLocation(0, 3));
+		assertEquals("", screen.getWordAtLocation(0, -1));
+	}
+
+	public void testGetWordInScrollback() {
+		withTerminalSized(8, 2).enterString("好 abc\r\nnext\r\nlast");
+		assertEquals("abc", mTerminal.getScreen().getWordAtLocation(5, -1));
+	}
+
 	public void testGetWordAtLocation() {
 		withTerminalSized(5, 3).enterString("ABCDEFGHIJ\r\nKLMNO");
 		assertEquals("ABCDEFGHIJKLMNO", mTerminal.getScreen().getWordAtLocation(0, 0));

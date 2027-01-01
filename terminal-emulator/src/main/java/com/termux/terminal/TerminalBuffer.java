@@ -173,6 +173,8 @@ public final class TerminalBuffer {
     }
 
     public String getWordAtLocation(int x, int y) {
+        if (x < 0 || x >= mColumns || y < -getActiveTranscriptRows() || y >= mScreenRows) return "";
+
         // Set y1 and y2 to the lines where the wrapped line starts and ends.
         // I.e. if a line that is wrapped to 3 lines starts at line 4, and this
         // is called with y=5, then y1 would be set to 4 and y2 would be set to 6.
@@ -187,8 +189,11 @@ public final class TerminalBuffer {
 
         // Get the text for the whole wrapped line
         String text = getSelectedText(0, y1, mColumns, y2, true, true);
-        // The index of x in text
-        int textOffset = (y - y1) * mColumns + x;
+        // Display columns and UTF-16 offsets differ for wide and combining characters.
+        int textOffset = mLines[externalToInternalRow(y)].findStartOfColumn(x);
+        for (int row = y1; row < y; row++) {
+            textOffset += mLines[externalToInternalRow(row)].getSpaceUsed();
+        }
 
         if (textOffset >= text.length()) {
           // The click was to the right of the last word on the line, so
