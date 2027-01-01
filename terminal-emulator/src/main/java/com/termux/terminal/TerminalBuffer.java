@@ -350,22 +350,16 @@ public final class TerminalBuffer {
                     skippedBlankLines = 0;
                 }
 
-                int lastNonSpaceIndex = 0;
-                boolean justToCursor = false;
-                if (cursorAtThisRow || oldLine.mLineWrap) {
-                    // Take the whole line, either because of cursor on it, or if line wrapping.
-                    lastNonSpaceIndex = oldLine.getSpaceUsed();
-                    if (cursorAtThisRow) justToCursor = true;
-                } else {
-                    for (int i = 0; i < oldLine.getSpaceUsed(); i++)
-                        // NEWLY INTRODUCED BUG! Should not index oldLine.mStyle with char indices
-                        if (oldLine.mText[i] != ' '/* || oldLine.mStyle[i] != currentStyle */)
-                            lastNonSpaceIndex = i + 1;
+                int textEnd = oldLine.getSpaceUsed();
+                if (!oldLine.mLineWrap) {
+                    while (textEnd > 0 && oldLine.mText[textEnd - 1] == ' ') textEnd--;
                 }
 
                 int currentOldCol = 0;
                 long styleAtCol = 0;
-                for (int i = 0; i < lastNonSpaceIndex; i++) {
+                for (int i = 0; i < oldLine.getSpaceUsed(); i++) {
+                    // Preserve text on both sides of the cursor and any padding needed to reach it.
+                    if (i >= textEnd && (!cursorAtThisRow || newCursorPlaced)) break;
                     // Note that looping over java character, not cells.
                     char c = oldLine.mText[i];
                     int codePoint = (Character.isHighSurrogate(c)) ? Character.toCodePoint(c, oldLine.mText[++i]) : c;
@@ -390,14 +384,14 @@ public final class TerminalBuffer {
                     setChar(outputColumn, currentOutputExternalRow, codePoint, styleAtCol);
 
                     if (displayWidth > 0) {
-                        if (oldCursorRow == externalOldRow && oldCursorColumn == currentOldCol) {
-                            newCursorColumn = currentOutputExternalColumn;
+                        int cursorOffset = oldCursorColumn - currentOldCol;
+                        if (cursorAtThisRow && cursorOffset >= 0 && cursorOffset < displayWidth) {
+                            newCursorColumn = currentOutputExternalColumn + cursorOffset;
                             newCursorRow = currentOutputExternalRow;
                             newCursorPlaced = true;
                         }
                         currentOldCol += displayWidth;
                         currentOutputExternalColumn += displayWidth;
-                        if (justToCursor && newCursorPlaced) break;
                     }
                 }
                 // Old row has been copied. Check if we need to insert newline if old line was not wrapping:

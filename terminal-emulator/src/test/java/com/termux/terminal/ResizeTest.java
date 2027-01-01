@@ -163,6 +163,28 @@ public class ResizeTest extends TerminalTestCase {
 		enterString("W").assertLinesAre("12345", "12345", "W    ").assertLineWraps(true, true, false);
 	}
 
+	public void testResizeWithTextAfterCursor() {
+		withTerminalSized(6, 3).enterString("ab\033[31mcde").placeCursorAndAssert(0, 1);
+		resize(4, 3).assertLinesAre("abcd", "e   ", "    ").assertCursorAt(0, 1).assertLineWraps(true, false, false);
+		assertEquals(1, TextStyle.decodeForeColor(getStyleAt(1, 0)));
+		resize(7, 3).assertLinesAre("abcde  ", "       ", "       ").assertCursorAt(0, 1);
+	}
+
+	public void testResizeWithCursorOnWrappedRow() {
+		withTerminalSized(4, 3).enterString("abcdef").placeCursorAndAssert(0, 1);
+		resize(6, 3).assertLinesAre("abcdef", "      ", "      ").assertCursorAt(0, 1);
+	}
+
+	public void testResizeWithCombiningMarkAtCursor() {
+		withTerminalSized(4, 3).enterString("A\u0302B").placeCursorAndAssert(0, 0);
+		resize(5, 3).assertLinesAre("A\u0302B   ", "     ", "     ").assertCursorAt(0, 0);
+	}
+
+	public void testResizeWithCursorOnSecondCellOfWideCharacter() {
+		withTerminalSized(6, 3).enterString("abＱx").placeCursorAndAssert(0, 3);
+		resize(3, 3).assertLinesAre("ab ", "Ｑx", "   ").assertCursorAt(1, 1);
+	}
+
 	public void testCursorPositionWhenShrinking() {
 		final int rows = 5, cols = 3;
 		withTerminalSized(cols, rows).enterString("$ ").assertLinesAre("$  ", "   ", "   ", "   ", "   ").assertCursorAt(0, 2);
