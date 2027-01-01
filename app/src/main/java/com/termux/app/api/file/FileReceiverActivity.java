@@ -14,6 +14,7 @@ import com.termux.R;
 import com.termux.shared.android.PackageUtils;
 import com.termux.shared.data.DataUtils;
 import com.termux.shared.data.IntentUtils;
+import com.termux.shared.file.FileUtils;
 import com.termux.shared.net.uri.UriUtils;
 import com.termux.shared.interact.MessageDialogUtils;
 import com.termux.shared.net.uri.UriScheme;
@@ -194,6 +195,8 @@ public class FileReceiverActivity extends AppCompatActivity {
                 finish();
             },
             android.R.string.cancel, text -> finish(), dialog -> {
+                // The buttons read the stream, so it must stay open until the dialog is gone.
+                FileUtils.closeCloseable(in);
                 if (mFinishOnDismissNameDialog) finish();
             });
     }
