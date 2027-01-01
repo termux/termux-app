@@ -143,8 +143,9 @@ public final class TerminalBuffer {
             TerminalRow lineObject = mLines[externalToInternalRow(row)];
             int x1Index = lineObject.findStartOfColumn(x1);
             int x2Index = (x2 < mColumns) ? lineObject.findStartOfColumn(x2) : lineObject.getSpaceUsed();
-            if (x2Index == x1Index) {
-                // Selected the start of a wide character.
+            // Both cells of a wide character map to the same text index.
+            if (x2 > 0 && x2 < columns && lineObject.mHasNonOneWidthOrSurrogateChars
+                && x2Index == lineObject.findStartOfColumn(x2 - 1)) {
                 x2Index = lineObject.findStartOfColumn(x2 + 1);
             }
             char[] line = lineObject.mText;
