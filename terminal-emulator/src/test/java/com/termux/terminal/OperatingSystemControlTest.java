@@ -3,6 +3,7 @@ package com.termux.terminal;
 import android.util.Base64;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -140,6 +141,33 @@ public class OperatingSystemControlTest extends TerminalTestCase {
 	public void disabledTestSetClipboard() {
 		// Cannot run this as a unit test since Base64 is a android.util class.
 		enterString("\033]52;c;" + Base64.encodeToString("Hello, world".getBytes(), 0) + "\007");
+	}
+
+	public void testOsc52SmallPayloadIsConsumed() {
+		// OSC 52 small payload must be consumed as OSC and must not leak onto the screen.
+		byte[] payload = new byte[6000];
+        Arrays.fill(payload, (byte) 'X');
+		String base64 = java.util.Base64.getEncoder().encodeToString(payload);
+
+		withTerminalSized(10, 5);
+		enterString("\033]52;c;" + base64 + "\007");
+		assertLinesAre("          ", "          ", "          ", "          ", "          ");
+	}
+
+	public void testOsc52LargePayloadIsNotTruncated() {
+		// OSC 52 large payload with length greater the default
+        // `TERMINAL_CONTROL_ARGS__DEFAULT_MAX_LENGTH` (16384) must be collected in full instead of
+        // being truncated and leaked onto the screen.
+		// 35000 bytes should be encoded as ~46000 base64 characters, which should be greater than
+        // the default `16384` limit and less than the `~100KB` overridden limit set for OSC 52.
+		byte[] payload = new byte[Math.min(Math.max(35000, TerminalEmulator.TERMINAL_CONTROL_ARGS__DEFAULT_MAX_LENGTH + 1000), 100 * 1024)];
+        Arrays.fill(payload, (byte) 'X');
+		String base64 = java.util.Base64.getEncoder().encodeToString(payload);
+
+		withTerminalSized(10, 5);
+		enterString("\033]52;c;" + base64 + "\007");
+		// The whole sequence must be consumed as OSC: none of the payload must leak onto the screen.
+		assertLinesAre("          ", "          ", "          ", "          ", "          ");
 	}
 
 	public void testResettingTerminalResetsColor() throws Exception {
