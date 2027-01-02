@@ -1383,6 +1383,9 @@ public class FileUtils {
      * The {@code filePath} must be the canonical path to a directory since symlinks will not be followed.
      * Any symlink files found under the directory will be deleted, but not their targets.
      *
+     * If the directory itself is missing any of the {@link #APP_WORKING_DIRECTORY_PERMISSIONS}, then
+     * they will be set before clearing it. Permissions of its sub directories are not changed.
+     *
      * @param label The optional label for directory to clear. This can optionally be {@code null}.
      * @param filePath The {@code path} for directory to clear.
      * @return Returns the {@code error} if clearing was not successful, otherwise {@code null}.
@@ -1406,6 +1409,10 @@ public class FileUtils {
 
             // If directory exists, clear its contents
             if (fileType == FileType.DIRECTORY) {
+                // Files under a directory cannot be listed without its read permission, and cannot
+                // be deleted without its write and execute permissions
+                setMissingFilePermissions(label + "directory", filePath, APP_WORKING_DIRECTORY_PERMISSIONS);
+
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     /* If an exception is thrown, the exception message might not contain the full errors.
                      * Individual failures get added to suppressed throwables. */
